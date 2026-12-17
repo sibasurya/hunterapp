@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SibaHunter Field App - PT Siba Surya</title>
+  <title>SibaHunter Field App - PT Siba Surya (v3)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Font: Inter -->
@@ -78,7 +78,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <h1 class="font-extrabold text-xs tracking-wider uppercase text-white">PT SIBA SURYA</h1>
-              <span class="text-[9px] font-extrabold bg-siba-navy px-1.5 py-0.5 rounded border border-white/25 text-white">HUNTER</span>
+              <span class="text-[9px] font-extrabold bg-siba-navy px-1.5 py-0.5 rounded border border-white/25 text-white">FIELD APP</span>
             </div>
             <!-- Quick PIC & Pool Switcher Button -->
             <button type="button" onclick="openProfileModal()" class="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-amber-200 hover:text-white truncate max-w-[185px] text-left">
@@ -104,10 +104,10 @@
         </div>
       </div>
 
-      <!-- KPI Summary Bar (High Contrast, menyesuaikan Filter PIC) -->
+      <!-- KPI Summary Bar (High Contrast, menyesuaikan Tab Aktif & Filter PIC) -->
       <div class="mt-3 bg-black/30 backdrop-blur-xs p-2 rounded-2xl border border-white/15">
         <div class="flex items-center justify-between px-1.5 pb-1 mb-1 border-b border-white/10 text-[9px] font-bold text-slate-200">
-          <span>RINGKASAN PIPELINE</span>
+          <span id="kpiTitleLabel">RINGKASAN HUNTING</span>
           <span id="kpiScopeBadge" class="text-amber-200 font-extrabold">Filter: Semua PIC</span>
         </div>
         <div class="grid grid-cols-4 gap-1.5">
@@ -134,7 +134,7 @@
     <!-- ==================== MAIN SCROLLABLE VIEWPORT ==================== -->
     <main class="flex-1 overflow-y-auto no-scrollbar pb-24">
 
-      <!-- ==================== TAB 1: DASHBOARD PIPELINE ==================== -->
+      <!-- ==================== TAB 1: DASHBOARD HUNTING ==================== -->
       <section id="view-pipeline" class="p-3.5 space-y-2.5">
         <!-- Search Bar & Filter Per PIC Hunter -->
         <div class="space-y-2">
@@ -180,7 +180,7 @@
           </div>
         </div>
 
-        <!-- Horizontal Filter Chips: Semua, Hot, Warm, Cold, Datang Tes, Join -->
+        <!-- Horizontal Filter Chips: Semua, Hot, Warm, Datang Tes, Join, Cold -->
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           <button type="button" onclick="setFilter('ALL')" id="tab-ALL" class="filter-tab px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-siba-navy text-white shadow-xs whitespace-nowrap transition">
             Semua (<span id="count-ALL">0</span>)
@@ -191,29 +191,133 @@
           <button type="button" onclick="setFilter('Warm')" id="tab-Warm" class="filter-tab px-3 py-1.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-300 whitespace-nowrap transition">
             🌤️ Warm (<span id="count-Warm">0</span>)
           </button>
-          <button type="button" onclick="setFilter('Cold')" id="tab-Cold" class="filter-tab px-3 py-1.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-300 whitespace-nowrap transition">
-            ❄️ Cold (<span id="count-Cold">0</span>)
-          </button>
           <button type="button" onclick="setFilter('Datang Tes')" id="tab-Datang Tes" class="filter-tab px-3 py-1.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-300 whitespace-nowrap transition">
             📋 Datang Tes (<span id="count-Datang Tes">0</span>)
           </button>
           <button type="button" onclick="setFilter('Join')" id="tab-Join" class="filter-tab px-3 py-1.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-300 whitespace-nowrap transition">
             ✅ Join (<span id="count-Join">0</span>)
           </button>
+          <button type="button" onclick="setFilter('Cold')" id="tab-Cold" class="filter-tab px-3 py-1.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-300 whitespace-nowrap transition">
+            ❄️ Cold (<span id="count-Cold">0</span>)
+          </button>
         </div>
 
         <!-- Offline Pending Sync Banner (if any queued items) -->
-        <div id="pendingQueueBanner" class="hidden bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
-          <span class="font-bold text-amber-900">⏳ <span id="pendingQueueCount">0</span> data lokal belum terkirim ke Sheets</span>
-          <button type="button" onclick="syncWithGoogleSheets()" class="px-2.5 py-1 bg-amber-600 text-white font-extrabold rounded-lg text-[11px]">Sync</button>
+        <div id="pendingQueueBanner" class="hidden bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <div class="font-bold text-amber-900">⏳ <span id="pendingQueueCount">0</span> data lokal belum terkirim ke Sheets</div>
+            <div id="pendingQueueDetail" class="text-[10px] text-amber-800 truncate">Menunggu koneksi / sinkronisasi ulang</div>
+          </div>
+          <button type="button" onclick="syncWithGoogleSheets()" class="px-2.5 py-1 bg-amber-600 text-white font-extrabold rounded-lg text-[11px] shrink-0">Sync</button>
         </div>
 
         <!-- Candidate Cards Container -->
         <div id="candidateList" class="space-y-3"></div>
       </section>
 
+      <!-- ==================== TAB HIJACK: HIJACK SOPIR PT LAIN ==================== -->
+      <section id="view-hijack" class="hidden p-3.5 space-y-2.5">
+        <!-- Info Banner Hijack -->
+        <div class="bg-gradient-to-r from-siba-navy to-slate-800 text-white rounded-2xl p-3 shadow-xs flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-extrabold text-xs tracking-wide uppercase flex items-center gap-1.5">
+              <span>⚡</span> Hijack Sopir PT Lain
+            </h2>
+            <p class="text-[10px] text-sky-200 mt-0.5">Data & alur follow-up terpisah di tab <b>HIJACK</b> & <b>LOG_HIJACK</b></p>
+          </div>
+          <span id="hijackTotalBadge" class="px-2.5 py-1 bg-white/15 border border-white/25 rounded-xl text-[11px] font-extrabold shrink-0">0 Data</span>
+        </div>
+
+        <!-- Search Bar & Filter Per PIC Hijack -->
+        <div class="space-y-2">
+          <div class="relative">
+            <input
+              type="text"
+              id="hijackSearchInput"
+              oninput="renderHijackList()"
+              placeholder="Cari nama PT, PIC sopir, no WA, atau PIC hijack..."
+              class="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-siba-maroon shadow-xs"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+          </div>
+
+          <div class="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3 py-1.5 shadow-xs">
+            <div class="flex items-center gap-1.5 text-[11px] font-extrabold text-siba-navy shrink-0">
+              <span>👤 PIC:</span>
+            </div>
+            <div class="relative flex-1 min-w-0">
+              <select
+                id="hijackPicFilterSelect"
+                onchange="setHijackPicFilter(this.value)"
+                class="w-full appearance-none bg-transparent pr-6 py-1 text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer truncate"
+              >
+                <option value="ALL">Semua PIC</option>
+              </select>
+              <svg class="w-3.5 h-3.5 text-slate-500 absolute right-0.5 top-1.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+            <button
+              type="button"
+              id="resetHijackPicFilterBtn"
+              onclick="setHijackPicFilter('ALL')"
+              class="hidden px-2 py-0.5 bg-rose-100 text-siba-maroon hover:bg-rose-200 rounded-lg text-[10px] font-extrabold shrink-0 transition"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Horizontal Filter Chips Hijack -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" onclick="setHijackFilter('ALL')" id="htab-ALL" class="hfilter-tab px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-siba-navy text-white shadow-xs whitespace-nowrap transition">
+            Semua (<span id="hcount-ALL">0</span>)
+          </button>
+          <button type="button" onclick="setHijackFilter('Hot')" id="htab-Hot" class="hfilter-tab px-3 py-1.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-300 whitespace-nowrap transition">
+            🔥 Hot (<span id="hcount-Hot">0</span>)
+          </button>
+          <button type="button" onclick="setHijackFilter('Warm')" id="htab-Warm" class="hfilter-tab px-3 py-1.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-300 whitespace-nowrap transition">
+            🌤️ Warm (<span id="hcount-Warm">0</span>)
+          </button>
+          <button type="button" onclick="setHijackFilter('Datang Tes')" id="htab-Datang Tes" class="hfilter-tab px-3 py-1.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-300 whitespace-nowrap transition">
+            📋 Datang Tes (<span id="hcount-Datang Tes">0</span>)
+          </button>
+          <button type="button" onclick="setHijackFilter('Join')" id="htab-Join" class="hfilter-tab px-3 py-1.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-300 whitespace-nowrap transition">
+            ✅ Join (<span id="hcount-Join">0</span>)
+          </button>
+          <button type="button" onclick="setHijackFilter('Cold')" id="htab-Cold" class="hfilter-tab px-3 py-1.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-300 whitespace-nowrap transition">
+            ❄️ Cold (<span id="hcount-Cold">0</span>)
+          </button>
+        </div>
+
+        <!-- Hijack Cards Container -->
+        <div id="hijackList" class="space-y-3"></div>
+      </section>
+
       <!-- ==================== TAB 2: REKAP & FUNNEL KPI ==================== -->
       <section id="view-kpi" class="hidden p-3.5 space-y-3.5">
+        <!-- Toggle Sumber Data KPI: Hunting Kandidat vs Hijack Sopir PT Lain -->
+        <div class="bg-slate-200/80 p-1 rounded-2xl grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            id="kpiMode-pipeline"
+            onclick="setKpiDataMode('pipeline')"
+            class="py-2 px-3 rounded-xl text-xs font-extrabold bg-siba-navy text-white shadow-xs transition"
+          >
+            🚛 KPI Hunting
+          </button>
+          <button
+            type="button"
+            id="kpiMode-hijack"
+            onclick="setKpiDataMode('hijack')"
+            class="py-2 px-3 rounded-xl text-xs font-bold text-slate-700 hover:text-siba-navy transition"
+          >
+            ⚡ KPI Hijack
+          </button>
+        </div>
+
         <!-- Filter PIC di Tab Rekap KPI (Tersinkronisasi) -->
         <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-xs flex items-center justify-between gap-2">
           <label for="kpiPicFilterSelect" class="text-xs font-extrabold text-siba-navy shrink-0">👤 Filter PIC:</label>
@@ -235,8 +339,8 @@
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
           <div class="flex items-center justify-between mb-3">
             <div>
-              <h2 class="font-extrabold text-sm text-siba-navy">Funnel Konversi Kandidat</h2>
-              <p id="funnelSubtitle" class="text-[11px] text-slate-500">Menampilkan semua PIC Hunter</p>
+              <h2 id="funnelTitle" class="font-extrabold text-sm text-siba-navy">Funnel Konversi Kandidat</h2>
+              <p id="funnelSubtitle" class="text-[11px] text-slate-500">Menampilkan seluruh PIC Hunter</p>
             </div>
             <span id="conversionBadge" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-extrabold">0% Join</span>
           </div>
@@ -245,14 +349,14 @@
 
         <!-- Rekap Per Cabang Pool -->
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <h3 class="font-extrabold text-sm text-siba-navy mb-2.5">🏢 Sebaran Kandidat per Cabang Pool</h3>
+          <h3 id="poolBreakdownTitle" class="font-extrabold text-sm text-siba-navy mb-2.5">🏢 Sebaran Kandidat per Cabang Pool</h3>
           <div id="poolBreakdown" class="space-y-2 text-xs"></div>
         </div>
 
         <!-- Rekap Per PIC Hunter -->
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
           <div class="flex items-center justify-between mb-2.5">
-            <h3 class="font-extrabold text-sm text-siba-navy">👤 Produktivitas PIC Hunter</h3>
+            <h3 id="picBreakdownTitle" class="font-extrabold text-sm text-siba-navy">👤 Produktivitas PIC Hunter</h3>
             <span class="text-[10px] font-semibold text-slate-400">Ketuk PIC untuk filter</span>
           </div>
           <div id="picBreakdown" class="space-y-2 text-xs"></div>
@@ -266,8 +370,8 @@
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-base shrink-0">📊</div>
             <div>
-              <h2 class="font-extrabold text-sm text-siba-navy">Koneksi Google Sheets API</h2>
-              <p class="text-[11px] text-slate-500">Hubungkan ke <b>Database Hunting Kandidat Sopir</b> (termasuk tab <b>MASTER_PIC_POOL</b>)</p>
+              <h2 class="font-extrabold text-sm text-siba-navy">Koneksi Google Sheets & Drive API</h2>
+              <p class="text-[11px] text-slate-500">Hubungkan ke <b>Database Hunting Kandidat Sopir</b> + upload foto otomatis ke <b>Google Drive</b></p>
             </div>
           </div>
 
@@ -293,13 +397,13 @@
 
         <!-- 2-Minute Deployment Guide -->
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-2.5">
-          <h3 class="font-extrabold text-sm text-siba-maroon">⚡ Panduan Setup 2 Menit</h3>
+          <h3 class="font-extrabold text-sm text-siba-maroon">⚡ Panduan Setup 2 Menit (Sheets + Drive)</h3>
           <ol class="list-decimal list-inside text-xs text-slate-700 space-y-1.5 leading-relaxed">
-            <li>Buka Google Sheets <b>Database Hunting Kandidat Sopir - PT Siba Surya</b> dan pastikan tersedia tab <b>KANDIDAT</b>, <b>LOG_FOLLOWUP</b>, serta <b>MASTER_PIC_POOL</b> (kolom: <i>PIC_HUNTER</i>, <i>CABANG_POOL</i>, <i>ALAMAT_POOL</i>, <i>AKTIF</i>).</li>
+            <li>Buka Google Sheets <b>Database Hunting Kandidat Sopir - PT Siba Surya</b> dan pastikan tersedia tab <b>KANDIDAT</b>, <b>LOG_FOLLOWUP</b>, <b>MASTER_PIC_POOL</b>, serta tab <b>HIJACK</b> dan <b>LOG_HIJACK</b>.</li>
             <li>Klik menu <b>Extensions (Ekstensi)</b> &rarr; <b>Apps Script</b>.</li>
-            <li>Hapus kode lama, lalu <b>Salin & Tempel</b> kode di bawah ini dan klik <b>Save</b>.</li>
+            <li>Hapus kode lama, lalu <b>Salin & Tempel</b> kode di bawah ini (otomatis membuat folder <b>SibaHunter_Foto_SIM_KTP</b> di Google Drive & menyimpan link fotonya ke kolom foto di Sheets).</li>
             <li>Klik tombol biru <b>Deploy</b> &rarr; <b>New deployment</b> (atau <i>Manage deployments</i> &rarr; <i>Edit</i> &rarr; <i>New version</i>) &rarr; jenis <b>Web app</b>.</li>
-            <li>Atur <i>Execute as</i>: <b>Me</b>, dan <i>Who has access</i>: <b>Anyone</b>, lalu klik <b>Deploy</b>.</li>
+            <li>Atur <i>Execute as</i>: <b>Me</b>, dan <i>Who has access</i>: <b>Anyone</b>, lalu klik <b>Deploy</b> &amp; setujui izin Google Drive.</li>
             <li>Salin <b>Web App URL</b> yang muncul, lalu tempel di kolom atas.</li>
           </ol>
         </div>
@@ -307,7 +411,7 @@
         <!-- Apps Script Code Box with 1-Click Copy -->
         <div class="bg-slate-900 text-slate-100 rounded-2xl p-3.5 shadow-sm space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-amber-300">Kode Google Apps Script (doGet & doPost + MASTER_PIC_POOL)</span>
+            <span class="text-xs font-extrabold text-amber-300">Kode Google Apps Script (Sheets + Google Drive Upload)</span>
             <button type="button" onclick="copyAppsScriptCode()" class="px-3 py-1.5 bg-siba-maroon hover:bg-red-800 text-white font-extrabold rounded-lg text-[11px] flex items-center gap-1 active:scale-95 transition">
               📋 Copy Kode
             </button>
@@ -318,40 +422,48 @@
 
     </main>
 
-    <!-- FLOATING ACTION BUTTON (+ Tambah Kandidat) -->
+    <!-- FLOATING ACTION BUTTON (+ Tambah Hunting / + Tambah Hijack) -->
     <button
       type="button"
-      onclick="openQuickCapture()"
+      id="mainFabBtn"
+      onclick="handleFabClick()"
       class="pulse-ring absolute bottom-20 right-4 z-30 bg-siba-maroon hover:bg-siba-maroonDark text-white font-extrabold px-4 py-3.5 rounded-full shadow-xl flex items-center gap-2 active:scale-95 transition border-2 border-white"
     >
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
       </svg>
-      <span class="text-xs tracking-wide">Tambah Kandidat</span>
+      <span id="mainFabLabel" class="text-xs tracking-wide">Tambah Hunting</span>
     </button>
 
     <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
     <nav class="bg-white border-t border-slate-200 px-2 py-2 flex items-center justify-around shrink-0 z-20 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
-      <button type="button" onclick="switchMainTab('pipeline')" id="nav-pipeline" class="nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl text-siba-maroon font-extrabold">
+      <button type="button" onclick="switchMainTab('pipeline')" id="nav-pipeline" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-siba-maroon font-extrabold">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
-        <span class="text-[11px]">Pipeline</span>
+        <span class="text-[10px]">Hunting</span>
       </button>
 
-      <button type="button" onclick="switchMainTab('kpi')" id="nav-kpi" class="nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-500 hover:text-siba-navy font-semibold">
+      <button type="button" onclick="switchMainTab('hijack')" id="nav-hijack" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500 hover:text-siba-navy font-semibold">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        <span class="text-[10px]">Hijack</span>
+      </button>
+
+      <button type="button" onclick="switchMainTab('kpi')" id="nav-kpi" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500 hover:text-siba-navy font-semibold">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
         </svg>
-        <span class="text-[11px]">Rekap KPI</span>
+        <span class="text-[10px]">Rekap KPI</span>
       </button>
 
-      <button type="button" onclick="switchMainTab('setup')" id="nav-setup" class="nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-500 hover:text-siba-navy font-semibold">
+      <button type="button" onclick="switchMainTab('setup')" id="nav-setup" class="nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500 hover:text-siba-navy font-semibold">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
-        <span class="text-[11px]">Setup Sheets</span>
+        <span class="text-[10px]">Setup Sheets</span>
       </button>
     </nav>
 
@@ -363,7 +475,7 @@
           <button type="button" onclick="closeProfileModal()" class="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center text-xs font-bold">✕</button>
         </div>
         <div class="p-4 space-y-3.5 text-xs">
-          <!-- Dropdown PIC Hunter (Native Select agar 100% muncul di semua HP/WebView) -->
+          <!-- Dropdown PIC Hunter -->
           <div>
             <label for="picSelectInput" class="block font-bold text-slate-700 mb-1">Pilih Nama PIC Hunter:</label>
             <div class="relative">
@@ -433,7 +545,7 @@
         </div>
         <div class="p-4 space-y-3 text-xs">
           <p class="text-slate-600 leading-relaxed">
-            Tempelkan <b>Web App URL</b> dari Google Apps Script Anda untuk sinkronisasi otomatis ke tab <b>KANDIDAT</b>, <b>LOG_FOLLOWUP</b>, dan <b>MASTER_PIC_POOL</b>.
+            Tempelkan <b>Web App URL</b> dari Google Apps Script Anda untuk sinkronisasi data &amp; upload foto otomatis ke <b>Google Drive + Sheets</b>.
           </p>
           <input
             type="url"
@@ -473,7 +585,8 @@
 
           <div>
             <label class="block font-bold text-slate-700 mb-1">No WA Aktif *</label>
-            <input type="tel" id="capPhone" required placeholder="0812xxxxxxxx" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-siba-maroon" />
+            <input type="tel" id="capPhone" required oninput="previewNormalizedPhone('capPhone', 'capPhoneHint')" placeholder="0812xxxxxxxx" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-siba-maroon" />
+            <p id="capPhoneHint" class="text-[10px] font-semibold text-slate-500 mt-1">Otomatis dinormalisasi ke format 628xxx saat disimpan.</p>
           </div>
 
           <!-- Jenis SIM & Masa Berlaku SIM -->
@@ -524,7 +637,7 @@
                 <div id="simPhotoIcon" class="w-12 h-12 rounded-lg bg-rose-100 text-siba-maroon flex items-center justify-center font-extrabold text-sm">🪪</div>
                 <div>
                   <span class="block font-bold text-slate-800">Foto SIM / KTP Kandidat</span>
-                  <span id="simPhotoStatus" class="text-[10px] text-slate-500">Opsional • Kamera HP / Galeri</span>
+                  <span id="simPhotoStatus" class="text-[10px] text-slate-500">Lokal HP + upload link Google Drive</span>
                 </div>
               </div>
               <label class="px-3 py-2 bg-siba-maroon text-white font-extrabold rounded-lg text-[11px] cursor-pointer active:scale-95 transition">
@@ -606,8 +719,11 @@
                 <span id="detGpsExpiry" class="font-semibold text-slate-800">-</span>
               </div>
             </div>
-            <div id="detPhotoBox" class="hidden pt-2 border-t border-slate-200">
-              <span class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Lampiran Foto SIM</span>
+            <div id="detPhotoBox" class="hidden pt-2 border-t border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">Lampiran Foto SIM</span>
+                <a id="detPhotoDriveLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[10px] font-extrabold text-siba-navy underline">🔗 Buka di Google Drive</a>
+              </div>
               <img id="detPhotoImg" src="" alt="Foto SIM" class="w-full max-h-36 object-cover rounded-xl border border-slate-300" />
             </div>
           </div>
@@ -690,6 +806,263 @@
       </div>
     </div>
 
+    <!-- ==================== MODAL 5: QUICK CAPTURE HIJACK (PT LAIN) ==================== -->
+    <div id="hijackCaptureModal" class="hidden absolute inset-0 z-40 bg-black/65 backdrop-blur-xs flex flex-col justify-end">
+      <div class="bg-white rounded-t-3xl max-h-[93%] flex flex-col shadow-2xl overflow-hidden">
+        <div class="bg-gradient-to-r from-siba-navy to-siba-maroon text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+          <div>
+            <h2 class="font-extrabold text-sm">⚡ Tambah Data Hijack Sopir PT Lain</h2>
+            <p class="text-[11px] text-sky-100">PIC Aktif: <span id="hijackCapturePicIndicator" class="font-bold text-amber-200">Dwi Raharjo</span></p>
+          </div>
+          <button type="button" onclick="closeHijackCapture()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-white font-bold">✕</button>
+        </div>
+
+        <form id="hijackCaptureForm" onsubmit="saveNewHijack(event)" class="p-4 overflow-y-auto space-y-3 text-xs">
+          <!-- Nama PIC (Hunter / Hijacker) -->
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nama PIC (Hunter / Hijacker) *</label>
+            <input type="text" id="hCapPic" required placeholder="Nama PIC Hijack" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-siba-navy" />
+          </div>
+
+          <!-- Nama PT Asal & PIC Sopir -->
+          <div class="grid grid-cols-1 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nama PT *</label>
+              <input type="text" id="hCapPt" required placeholder="Contoh: PT Maju Jaya Logistik" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-siba-navy" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">PIC Sopir (Nama Sopir / Kontak PT Asal) *</label>
+              <input type="text" id="hCapPicSopir" required placeholder="Contoh: Hendro / Koordinator Lapangan" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-siba-navy" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">No WA Aktif *</label>
+            <input type="tel" id="hCapPhone" required oninput="previewNormalizedPhone('hCapPhone', 'hCapPhoneHint')" placeholder="0812xxxxxxxx" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-siba-navy" />
+            <p id="hCapPhoneHint" class="text-[10px] font-semibold text-slate-500 mt-1">Otomatis dinormalisasi ke format 628xxx saat disimpan.</p>
+          </div>
+
+          <!-- Jenis SIM & Masa Berlaku SIM -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Jenis SIM *</label>
+              <select id="hCapSim" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900">
+                <option value="SIM BII Umum">SIM BII Umum</option>
+                <option value="SIM BI Umum">SIM BI Umum</option>
+                <option value="SIM B1">SIM B1</option>
+                <option value="SIM A">SIM A</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Masa Berlaku SIM</label>
+              <input type="date" id="hCapSimExpiry" class="w-full px-2.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold text-slate-900" />
+            </div>
+          </div>
+
+          <!-- Domisili & Titik Lokasi -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Domisili (Kota/Kab) *</label>
+              <input type="text" id="hCapDomicile" required placeholder="Misal: Semarang" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Titik Lokasi Hijack *</label>
+              <input type="text" id="hCapSpot" required placeholder="Misal: Kantong Parkir" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900" />
+            </div>
+          </div>
+
+          <!-- GPS Koordinat -->
+          <div class="bg-slate-50 border border-slate-300 rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="block text-[10px] font-bold text-slate-500 uppercase">GPS Koordinat Lapangan</span>
+              <input type="text" id="hCapGps" readonly placeholder="Belum diambil" class="w-full bg-transparent font-mono text-[11px] font-bold text-slate-800 focus:outline-none" />
+            </div>
+            <button type="button" onclick="captureHijackGpsLocation()" id="hijackGpsBtn" class="px-3 py-2 bg-siba-navy text-white font-extrabold rounded-lg text-[11px] shrink-0 active:scale-95 transition">
+              📍 Ambil GPS
+            </button>
+          </div>
+
+          <!-- Kamera / Upload Foto SIM -->
+          <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl p-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <img id="hSimPhotoThumb" src="" alt="Preview SIM" class="hidden w-12 h-12 rounded-lg object-cover border border-slate-300" />
+                <div id="hSimPhotoIcon" class="w-12 h-12 rounded-lg bg-sky-100 text-siba-navy flex items-center justify-center font-extrabold text-sm">🪪</div>
+                <div>
+                  <span class="block font-bold text-slate-800">Foto SIM / KTP / Kartu</span>
+                  <span id="hSimPhotoStatus" class="text-[10px] text-slate-500">Lokal HP + upload link Google Drive</span>
+                </div>
+              </div>
+              <label class="px-3 py-2 bg-siba-navy text-white font-extrabold rounded-lg text-[11px] cursor-pointer active:scale-95 transition">
+                📷 Foto
+                <input type="file" id="hCapPhotoInput" accept="image/*" capture="environment" onchange="handleHijackPhotoUpload(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Status Lead Awal (Cold, Warm, Hot) -->
+          <div>
+            <label class="block font-bold text-slate-700 mb-1.5">Status Lead Awal *</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="selectHijackCaptureStatus('Hot')" id="hCapStatus-Hot" class="hcap-status-btn py-2 px-1 rounded-xl border-2 border-red-600 bg-red-50 text-red-700 font-extrabold text-center">
+                🔥 Hot<br><span class="text-[9px] font-medium">Siap Pindah</span>
+              </button>
+              <button type="button" onclick="selectHijackCaptureStatus('Warm')" id="hCapStatus-Warm" class="hcap-status-btn py-2 px-1 rounded-xl border border-slate-300 bg-white text-slate-600 font-bold text-center">
+                🌤️ Warm<br><span class="text-[9px] font-medium">Negosiasi</span>
+              </button>
+              <button type="button" onclick="selectHijackCaptureStatus('Cold')" id="hCapStatus-Cold" class="hcap-status-btn py-2 px-1 rounded-xl border border-slate-300 bg-white text-slate-600 font-bold text-center">
+                ❄️ Cold<br><span class="text-[9px] font-medium">Database</span>
+              </button>
+            </div>
+            <input type="hidden" id="hCapStatus" value="Hot" />
+          </div>
+
+          <!-- Jadwal Datang Pool & Keterangan -->
+          <div class="grid grid-cols-1 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Rencana Jadwal Datang Pool (Opsional)</label>
+              <input type="date" id="hCapSchedule" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-semibold text-slate-900" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Keterangan / Catatan</label>
+              <input type="text" id="hCapNote" placeholder="Ex: Armada PT asal sepi, siap pindah akhir bulan..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-medium text-slate-900" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 bg-siba-navy hover:bg-siba-navyDark text-white font-extrabold rounded-2xl shadow-lg text-xs tracking-wider uppercase active:scale-98 transition">
+            SIMPAN DATA HIJACK KE DATABASE
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL 6: DETAIL HIJACK, UPDATE STATUS & LOG_HIJACK ==================== -->
+    <div id="hijackDetailModal" class="hidden absolute inset-0 z-40 bg-black/65 backdrop-blur-xs flex flex-col justify-end">
+      <div class="bg-white rounded-t-3xl max-h-[92%] flex flex-col shadow-2xl overflow-hidden">
+        <!-- Detail Header -->
+        <div class="bg-siba-navy text-white px-4 py-3.5 flex items-start justify-between shrink-0">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="hDetPt" class="font-extrabold text-base">Nama PT</h2>
+              <span id="hDetBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold">Hot</span>
+            </div>
+            <p id="hDetSub" class="text-[11px] text-sky-200 mt-0.5">ID • PIC Sopir • SIM</p>
+          </div>
+          <button type="button" onclick="closeHijackDetailModal()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-white font-bold">✕</button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-4 text-xs">
+          <!-- Info Box -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">PIC Sopir (PT Asal)</span>
+                <span id="hDetPicSopir" class="font-extrabold text-slate-900">-</span>
+              </div>
+              <div>
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">No WhatsApp</span>
+                <span id="hDetPhone" class="font-extrabold text-slate-900">0812xxxx</span>
+              </div>
+              <div>
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">PIC Hijacker & Pool</span>
+                <span id="hDetPicPool" class="font-bold text-slate-800">-</span>
+              </div>
+              <div>
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">Titik Lokasi</span>
+                <span id="hDetSpot" class="font-semibold text-slate-800">-</span>
+              </div>
+              <div class="col-span-2">
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">Koordinat / Berlaku SIM</span>
+                <span id="hDetGpsExpiry" class="font-semibold text-slate-800">-</span>
+              </div>
+            </div>
+            <div id="hDetPhotoBox" class="hidden pt-2 border-t border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold text-slate-400 uppercase block">Lampiran Foto</span>
+                <a id="hDetPhotoDriveLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[10px] font-extrabold text-siba-navy underline">🔗 Buka di Google Drive</a>
+              </div>
+              <img id="hDetPhotoImg" src="" alt="Foto" class="w-full max-h-36 object-cover rounded-xl border border-slate-300" />
+            </div>
+          </div>
+
+          <!-- Notice jika bukan PIC terkait -->
+          <div id="hFuLockedNotice" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-start gap-2">
+              <span class="text-base leading-none">🔒</span>
+              <div class="space-y-1">
+                <h3 class="font-extrabold text-amber-950 text-xs">Perubahan Hasil Dikunci (Hanya PIC Terkait)</h3>
+                <p id="hFuLockedText" class="text-[11px] text-amber-900 leading-relaxed">
+                  Data hijack ini dikelola oleh PIC terkait. Anda hanya dapat melihat riwayat dan mengirim pesan WA.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onclick="closeHijackDetailModal(); openProfileModal();"
+              class="w-full py-2 bg-amber-700 hover:bg-amber-800 text-white font-extrabold rounded-xl text-[11px] transition"
+            >
+              👤 Ganti Profil ke PIC Terkait
+            </button>
+          </div>
+
+          <!-- Form Catat Follow-Up & Update Status Hijack -->
+          <form id="hFuForm" onsubmit="submitHijackFollowUpLog(event)" class="bg-sky-50/70 border border-sky-200 rounded-2xl p-3.5 space-y-2.5">
+            <h3 class="font-extrabold text-siba-navy text-xs flex items-center gap-1.5">
+              <span>📝</span> Catat Follow-Up & Update Status Hijack
+            </h3>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 mb-1">Status Baru:</label>
+                <select id="hFuNewStatus" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl font-extrabold text-slate-900">
+                  <option value="Cold">❄️ Cold</option>
+                  <option value="Warm">🌤️ Warm</option>
+                  <option value="Hot">🔥 Hot</option>
+                  <option value="Datang Tes">📋 Datang Tes</option>
+                  <option value="Join">✅ Join</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 mb-1">Metode Komunikasi:</label>
+                <select id="hFuMethod" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-900">
+                  <option value="WhatsApp">💬 WhatsApp</option>
+                  <option value="Telepon">📞 Telepon</option>
+                  <option value="Ketemu Langsung">🤝 Ketemu Langsung</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-700 mb-1">Jadwal Datang Pool (Jika ada):</label>
+              <input type="date" id="hFuSchedule" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl font-semibold text-slate-900" />
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-700 mb-1">Catatan Hasil Follow-Up *</label>
+              <input type="text" id="hFuNotes" required placeholder="Contoh: Siap bawa 2 rekan sopir untuk tes di Pool Semarang" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-medium text-slate-900" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 bg-siba-navy hover:bg-siba-navyDark text-white font-extrabold rounded-xl shadow text-xs">
+              SIMPAN LOG & UPDATE STATUS
+            </button>
+          </form>
+
+          <!-- Timeline Log Riwayat -->
+          <div>
+            <h4 class="font-extrabold text-slate-800 mb-2">📜 Riwayat LOG_HIJACK</h4>
+            <div id="hDetLogsList" class="space-y-2.5 border-l-2 border-siba-navy/30 ml-2 pl-3.5"></div>
+          </div>
+        </div>
+
+        <!-- Footer 1-Click WA -->
+        <div class="p-3 bg-slate-50 border-t border-slate-200 shrink-0">
+          <button type="button" id="hDetWaDirectBtn" class="w-full py-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow">
+            💬 1-Klik Chat WhatsApp Template
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- TOAST MESSAGE -->
     <div id="toast" class="hidden absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white px-4 py-2.5 rounded-full text-xs font-bold shadow-xl border border-white/15 whitespace-nowrap">
       Notifikasi
@@ -710,7 +1083,9 @@
       CUSTOM_PICS: 'sibahunter_custom_pics_v2',
       MASTER_PICS: 'sibahunter_master_pics_v1',
       MASTER_POOLS: 'sibahunter_master_pools_v1',
-      POOL_ADDRESSES: 'sibahunter_pool_addresses_v1'
+      POOL_ADDRESSES: 'sibahunter_pool_addresses_v1',
+      HIJACK: 'sibahunter_hijack_v1',
+      HIJACK_LOGS: 'sibahunter_hijack_logs_v1'
     };
 
     const PRESET_PICS = [
@@ -744,6 +1119,7 @@
         titikHunting: 'Rest Area KM 379A',
         gpsKoordinat: '-6.9684, 110.0521',
         fotoSim: '',
+        fotoDriveUrl: '',
         statusLead: 'Hot',
         lastFollowUp: '2026-12-10 08:15',
         jadwalDatang: '2026-12-11',
@@ -762,6 +1138,7 @@
         titikHunting: 'SPBU Pantura Tuban',
         gpsKoordinat: '-6.8976, 112.0649',
         fotoSim: '',
+        fotoDriveUrl: '',
         statusLead: 'Warm',
         lastFollowUp: '2026-12-09 16:00',
         jadwalDatang: '',
@@ -780,6 +1157,7 @@
         titikHunting: 'Rest Area KM 57 Tol Cikampek',
         gpsKoordinat: '-6.3541, 107.3582',
         fotoSim: '',
+        fotoDriveUrl: '',
         statusLead: 'Datang Tes',
         lastFollowUp: '2026-12-10 09:00',
         jadwalDatang: '2026-12-10',
@@ -798,6 +1176,7 @@
         titikHunting: 'Kantong Parkir Pelabuhan Merak',
         gpsKoordinat: '-5.9332, 105.9991',
         fotoSim: '',
+        fotoDriveUrl: '',
         statusLead: 'Join',
         lastFollowUp: '2026-12-09 10:30',
         jadwalDatang: '2026-12-08',
@@ -816,6 +1195,7 @@
         titikHunting: 'Kantong Parkir Alas Roban',
         gpsKoordinat: '-6.9612, 109.9675',
         fotoSim: '',
+        fotoDriveUrl: '',
         statusLead: 'Cold',
         lastFollowUp: '2026-12-06 13:10',
         jadwalDatang: '',
@@ -862,13 +1242,192 @@
     let activeCandidateId = null;
     let uploadedSimBase64 = '';
 
+    // State khusus menu Hijack
+    const DEFAULT_HIJACK = [
+      {
+        id: 'HJK-2026-001',
+        tanggalInput: '2026-12-10 10:15',
+        namaPic: 'Dwi Raharjo',
+        cabangPool: 'Semarang',
+        namaPt: 'PT Nusantara Logistik',
+        picSopir: 'Rudi Hartono',
+        noWa: '081234567891',
+        jenisSim: 'SIM BII Umum',
+        masaBerlakuSim: '2028-10-12',
+        domisili: 'Semarang',
+        titikLokasi: 'Kawasan Industri Terboyo',
+        gpsKoordinat: '-6.9562, 110.4611',
+        fotoSim: '',
+        fotoDriveUrl: '',
+        statusLead: 'Hot',
+        lastFollowUp: '2026-12-10 11:00',
+        jadwalDatang: '2026-12-12',
+        keterangan: 'Ex-armada trailer, tertarik pindah karena uang jalan & ritase.'
+      },
+      {
+        id: 'HJK-2026-002',
+        tanggalInput: '2026-12-09 15:20',
+        namaPic: 'Bambang H.',
+        cabangPool: 'Surabaya',
+        namaPt: 'PT Maju Bersama Trans',
+        picSopir: 'Suryadi',
+        noWa: '085611223344',
+        jenisSim: 'SIM BII Umum',
+        masaBerlakuSim: '2027-07-20',
+        domisili: 'Sidoarjo',
+        titikLokasi: 'Parkiran Pelabuhan Tanjung Perak',
+        gpsKoordinat: '-7.2044, 112.7351',
+        fotoSim: '',
+        fotoDriveUrl: '',
+        statusLead: 'Warm',
+        lastFollowUp: '2026-12-09 16:00',
+        jadwalDatang: '',
+        keterangan: 'Masih menyelesaikan kontrak rute Jawa-Bali sampai akhir bulan.'
+      }
+    ];
+
+    const DEFAULT_HIJACK_LOGS = [
+      {
+        logId: 'HLOG-1001',
+        waktu: '2026-12-10 11:00',
+        idHijack: 'HJK-2026-001',
+        namaPt: 'PT Nusantara Logistik',
+        picSopir: 'Rudi Hartono',
+        namaPic: 'Dwi Raharjo',
+        metode: 'WhatsApp',
+        statusSebelum: 'Warm',
+        statusSesudah: 'Hot',
+        catatan: 'Konfirmasi siap datang ke Pool Semarang untuk tes armada.'
+      }
+    ];
+
+    let hijackList = [];
+    let hijackLogs = [];
+    let currentHijackFilter = 'ALL';
+    let currentHijackPicFilter = 'ALL';
+    let activeHijackId = null;
+    let uploadedHijackPhotoBase64 = '';
+    let activeMainTab = 'pipeline';
+    let lastSyncFeedback = '';
+    let kpiDataMode = 'pipeline';
+
     // =========================================================================
-    // FULL GOOGLE APPS SCRIPT CODE (doGet & doPost + MASTER_PIC_POOL)
+    // NORMALISASI NOMOR WA & KOMPRESI FOTO OTOMATIS (HEMAT LOCALSTORAGE)
+    // =========================================================================
+    function normalizePhoneNumber(rawPhone) {
+      let digits = String(rawPhone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('00')) {
+        digits = digits.slice(2);
+      }
+      if (digits.startsWith('0')) {
+        digits = '62' + digits.slice(1);
+      } else if (digits.startsWith('8')) {
+        digits = '62' + digits;
+      }
+      return digits;
+    }
+
+    function previewNormalizedPhone(inputId, hintId) {
+      const inputEl = document.getElementById(inputId);
+      const hintEl = document.getElementById(hintId);
+      if (!inputEl || !hintEl) return;
+
+      const normalized = normalizePhoneNumber(inputEl.value);
+      if (!normalized) {
+        hintEl.textContent = 'Otomatis dinormalisasi ke format 628xxx saat disimpan.';
+        hintEl.className = 'text-[10px] font-semibold text-slate-500 mt-1';
+        return;
+      }
+
+      const isValidLength = normalized.length >= 10 && normalized.length <= 15;
+      hintEl.textContent = isValidLength
+        ? `Format WA valid: +${normalized}`
+        : `Periksa panjang nomor WA (+${normalized} • minimal 10 digit)`;
+      hintEl.className = isValidLength
+        ? 'text-[10px] font-bold text-emerald-700 mt-1'
+        : 'text-[10px] font-bold text-amber-700 mt-1';
+    }
+
+    function compressImageFile(file, maxDimension = 800, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            let width = img.width;
+            let height = img.height;
+
+            if (width > height && width > maxDimension) {
+              height = Math.round((height * maxDimension) / width);
+              width = maxDimension;
+            } else if (height >= width && height > maxDimension) {
+              width = Math.round((width * maxDimension) / height);
+              height = maxDimension;
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(String(ev.target.result || ''));
+              return;
+            }
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+            resolve(compressedBase64);
+          };
+          img.onerror = reject;
+          img.src = String(ev.target.result || '');
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function extractPhotoUrlOrFlag(val) {
+      const s = String(val || '').trim();
+      if (!s || s === '-') return '';
+      if (s.startsWith('http://') || s.startsWith('https://')) return s;
+      return '';
+    }
+
+    // =========================================================================
+    // FULL GOOGLE APPS SCRIPT CODE (doGet & doPost + GOOGLE DRIVE UPLOAD)
     // =========================================================================
     const APPS_SCRIPT_TEMPLATE = `/**
  * WEB APP API - SibaHunter Field App (PT Siba Surya)
- * Menghubungkan aplikasi HP dengan Google Sheets tab KANDIDAT, LOG_FOLLOWUP & MASTER_PIC_POOL
+ * Menghubungkan aplikasi HP dengan Google Sheets + upload foto otomatis ke Google Drive
  */
+
+const DRIVE_FOLDER_NAME = 'SibaHunter_Foto_SIM_KTP';
+
+function getOrCreatePhotoFolder_() {
+  const folders = DriveApp.getFoldersByName(DRIVE_FOLDER_NAME);
+  if (folders.hasNext()) {
+    return folders.next();
+  }
+  return DriveApp.createFolder(DRIVE_FOLDER_NAME);
+}
+
+function saveBase64PhotoToDrive_(dataUrl, filePrefix) {
+  if (!dataUrl || typeof dataUrl !== 'string') return '';
+  if (dataUrl.startsWith('http://') || dataUrl.startsWith('https://')) return dataUrl;
+
+  const match = dataUrl.match(/^data:(image\\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+  if (!match) return '';
+
+  const mimeType = match[1] || 'image/jpeg';
+  const ext = mimeType.includes('png') ? 'png' : 'jpg';
+  const bytes = Utilities.base64Decode(match[2]);
+  const blob = Utilities.newBlob(bytes, mimeType, filePrefix + '.' + ext);
+
+  const folder = getOrCreatePhotoFolder_();
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return file.getUrl();
+}
 
 function doGet(e) {
   try {
@@ -876,6 +1435,8 @@ function doGet(e) {
     const sheetKandidat = ss.getSheetByName('KANDIDAT');
     const sheetLog = ss.getSheetByName('LOG_FOLLOWUP');
     const sheetMaster = ss.getSheetByName('MASTER_PIC_POOL');
+    const sheetHijack = ss.getSheetByName('HIJACK');
+    const sheetHijackLog = ss.getSheetByName('LOG_HIJACK');
 
     const candidates = [];
     if (sheetKandidat) {
@@ -883,6 +1444,7 @@ function doGet(e) {
       for (let i = 1; i < rowsKandidat.length; i++) {
         const r = rowsKandidat[i];
         if (!r[0] && !r[4]) continue;
+        const fotoVal = String(r[11] || '');
         candidates.push({
           id: String(r[0] || ''),
           tanggalInput: String(r[1] || ''),
@@ -895,7 +1457,8 @@ function doGet(e) {
           domisili: String(r[8] || ''),
           titikHunting: String(r[9] || ''),
           gpsKoordinat: String(r[10] || ''),
-          fotoSim: String(r[11] || ''),
+          fotoSim: fotoVal.startsWith('http') ? fotoVal : '',
+          fotoDriveUrl: fotoVal.startsWith('http') ? fotoVal : '',
           statusLead: String(r[12] || 'Cold'),
           lastFollowUp: String(r[13] || ''),
           jadwalDatang: String(r[14] || ''),
@@ -950,6 +1513,57 @@ function doGet(e) {
       }
     }
 
+    const hijackRows = [];
+    if (sheetHijack) {
+      const rowsHijack = sheetHijack.getDataRange().getValues();
+      for (let h = 1; h < rowsHijack.length; h++) {
+        const rh = rowsHijack[h];
+        if (!rh[0] && !rh[4]) continue;
+        const hFotoVal = String(rh[12] || '');
+        hijackRows.push({
+          id: String(rh[0] || ''),
+          tanggalInput: String(rh[1] || ''),
+          namaPic: String(rh[2] || ''),
+          cabangPool: String(rh[3] || ''),
+          namaPt: String(rh[4] || ''),
+          picSopir: String(rh[5] || ''),
+          noWa: String(rh[6] || ''),
+          jenisSim: String(rh[7] || ''),
+          masaBerlakuSim: String(rh[8] || ''),
+          domisili: String(rh[9] || ''),
+          titikLokasi: String(rh[10] || ''),
+          gpsKoordinat: String(rh[11] || ''),
+          fotoSim: hFotoVal.startsWith('http') ? hFotoVal : '',
+          fotoDriveUrl: hFotoVal.startsWith('http') ? hFotoVal : '',
+          statusLead: String(rh[13] || 'Cold'),
+          lastFollowUp: String(rh[14] || ''),
+          jadwalDatang: String(rh[15] || ''),
+          keterangan: String(rh[16] || '')
+        });
+      }
+    }
+
+    const hijackLogRows = [];
+    if (sheetHijackLog) {
+      const rowsHLog = sheetHijackLog.getDataRange().getValues();
+      for (let hl = 1; hl < rowsHLog.length; hl++) {
+        const l = rowsHLog[hl];
+        if (!l[0]) continue;
+        hijackLogRows.push({
+          logId: String(l[0] || ''),
+          waktu: String(l[1] || ''),
+          idHijack: String(l[2] || ''),
+          namaPt: String(l[3] || ''),
+          picSopir: String(l[4] || ''),
+          namaPic: String(l[5] || ''),
+          metode: String(l[6] || ''),
+          statusSebelum: String(l[7] || ''),
+          statusSesudah: String(l[8] || ''),
+          catatan: String(l[9] || '')
+        });
+      }
+    }
+
     return ContentService
       .createTextOutput(JSON.stringify({
         status: 'success',
@@ -957,7 +1571,9 @@ function doGet(e) {
         logs: logs,
         masterPics: Object.keys(picSet),
         masterPools: Object.keys(poolSet),
-        poolAddresses: poolAddresses
+        poolAddresses: poolAddresses,
+        hijack: hijackRows,
+        hijackLogs: hijackLogRows
       }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -978,6 +1594,7 @@ function doPost(e) {
       const c = payload.data;
       const waClean = String(c.noWa || '').replace(/[^0-9]/g, '').replace(/^0/, '62');
       const waFormula = '=HYPERLINK("https://wa.me/' + waClean + '","Chat WA")';
+      const driveUrl = saveBase64PhotoToDrive_(c.fotoSim || c.fotoDriveUrl, 'KND_' + (c.id || Date.now()));
 
       sheetKandidat.appendRow([
         c.id,
@@ -991,7 +1608,7 @@ function doPost(e) {
         c.domisili,
         c.titikHunting,
         c.gpsKoordinat,
-        c.fotoSim ? '[Foto Terlampir di App]' : '-',
+        driveUrl || '-',
         c.statusLead,
         c.lastFollowUp,
         c.jadwalDatang,
@@ -1009,7 +1626,7 @@ function doPost(e) {
           'Ketemu Langsung',
           '-',
           c.statusLead,
-          'Input baru lapangan di ' + c.titikHunting
+          'Input baru lapangan di ' + c.titikHunting + (driveUrl ? ' | Foto: ' + driveUrl : '')
         ]);
       }
     } else if (payload.action === 'UPDATE_FOLLOWUP') {
@@ -1024,10 +1641,10 @@ function doPost(e) {
               .createTextOutput(JSON.stringify({ status: 'error', message: 'Hanya PIC terkait (' + rows[i][2] + ') yang boleh mengubah hasil kandidat.' }))
               .setMimeType(ContentService.MimeType.JSON);
           }
-          sheetKandidat.getRange(i + 1, 13).setValue(u.statusSesudah); // Kolom M: Status Lead
-          sheetKandidat.getRange(i + 1, 14).setValue(u.waktu);         // Kolom N: Last Follow Up
+          sheetKandidat.getRange(i + 1, 13).setValue(u.statusSesudah);
+          sheetKandidat.getRange(i + 1, 14).setValue(u.waktu);
           if (u.jadwalDatang) {
-            sheetKandidat.getRange(i + 1, 15).setValue(u.jadwalDatang); // Kolom O: Jadwal Datang
+            sheetKandidat.getRange(i + 1, 15).setValue(u.jadwalDatang);
           }
           break;
         }
@@ -1044,6 +1661,71 @@ function doPost(e) {
           u.statusSebelum,
           u.statusSesudah,
           u.catatan
+        ]);
+      }
+    } else if (payload.action === 'ADD_HIJACK') {
+      const h = payload.data;
+      let sheetHijack = ss.getSheetByName('HIJACK');
+      if (!sheetHijack) {
+        sheetHijack = ss.insertSheet('HIJACK');
+        sheetHijack.appendRow([
+          'ID', 'TANGGAL_INPUT', 'NAMA_PIC', 'CABANG_POOL', 'NAMA_PT', 'PIC_SOPIR',
+          'NO_WA', 'JENIS_SIM', 'MASA_BERLAKU_SIM', 'DOMISILI', 'TITIK_LOKASI',
+          'GPS_KOORDINAT', 'FOTO_SIM', 'STATUS_LEAD', 'LAST_FOLLOWUP', 'JADWAL_DATANG',
+          'KETERANGAN', 'LINK_WA'
+        ]);
+      }
+      let sheetHijackLog = ss.getSheetByName('LOG_HIJACK');
+      if (!sheetHijackLog) {
+        sheetHijackLog = ss.insertSheet('LOG_HIJACK');
+        sheetHijackLog.appendRow([
+          'LOG_ID', 'WAKTU', 'ID_HIJACK', 'NAMA_PT', 'PIC_SOPIR', 'NAMA_PIC',
+          'METODE', 'STATUS_SEBELUM', 'STATUS_SESUDAH', 'CATATAN'
+        ]);
+      }
+      const waClean = String(h.noWa || '').replace(/[^0-9]/g, '').replace(/^0/, '62');
+      const waFormula = '=HYPERLINK("https://wa.me/' + waClean + '","Chat WA")';
+      const driveUrl = saveBase64PhotoToDrive_(h.fotoSim || h.fotoDriveUrl, 'HJK_' + (h.id || Date.now()));
+
+      sheetHijack.appendRow([
+        h.id, h.tanggalInput, h.namaPic, h.cabangPool, h.namaPt, h.picSopir,
+        "'" + h.noWa, h.jenisSim, h.masaBerlakuSim, h.domisili, h.titikLokasi,
+        h.gpsKoordinat, driveUrl || '-', h.statusLead,
+        h.lastFollowUp, h.jadwalDatang, h.keterangan, waFormula
+      ]);
+      sheetHijackLog.appendRow([
+        'HLOG-' + Date.now(), h.tanggalInput, h.id, h.namaPt, h.picSopir,
+        h.namaPic, 'Ketemu Langsung', '-', h.statusLead,
+        'Input baru Hijack PT ' + h.namaPt + ' di ' + h.titikLokasi + (driveUrl ? ' | Foto: ' + driveUrl : '')
+      ]);
+    } else if (payload.action === 'UPDATE_HIJACK_FOLLOWUP') {
+      const u = payload.data;
+      const sheetHijack = ss.getSheetByName('HIJACK');
+      const sheetHijackLog = ss.getSheetByName('LOG_HIJACK');
+      if (sheetHijack) {
+        const rows = sheetHijack.getDataRange().getValues();
+        for (let i = 1; i < rows.length; i++) {
+          if (String(rows[i][0]) === String(u.idHijack)) {
+            const ownerPic = String(rows[i][2] || '').trim().toLowerCase();
+            const actorPic = String(u.namaPic || '').trim().toLowerCase();
+            if (ownerPic && actorPic && ownerPic !== actorPic) {
+              return ContentService
+                .createTextOutput(JSON.stringify({ status: 'error', message: 'Hanya PIC terkait (' + rows[i][2] + ') yang boleh mengubah hasil Hijack.' }))
+                .setMimeType(ContentService.MimeType.JSON);
+            }
+            sheetHijack.getRange(i + 1, 14).setValue(u.statusSesudah);
+            sheetHijack.getRange(i + 1, 15).setValue(u.waktu);
+            if (u.jadwalDatang) {
+              sheetHijack.getRange(i + 1, 16).setValue(u.jadwalDatang);
+            }
+            break;
+          }
+        }
+      }
+      if (sheetHijackLog) {
+        sheetHijackLog.appendRow([
+          u.logId, u.waktu, u.idHijack, u.namaPt, u.picSopir,
+          u.namaPic, u.metode, u.statusSebelum, u.statusSesudah, u.catatan
         ]);
       }
     }
@@ -1072,8 +1754,12 @@ function doPost(e) {
         const savedMasterPics = localStorage.getItem(STORAGE_KEYS.MASTER_PICS);
         const savedMasterPools = localStorage.getItem(STORAGE_KEYS.MASTER_POOLS);
         const savedPoolAddr = localStorage.getItem(STORAGE_KEYS.POOL_ADDRESSES);
+        const savedHijack = localStorage.getItem(STORAGE_KEYS.HIJACK);
+        const savedHijackLogs = localStorage.getItem(STORAGE_KEYS.HIJACK_LOGS);
 
         candidates = savedCandidates ? JSON.parse(savedCandidates) : [...DEFAULT_CANDIDATES];
+        hijackList = savedHijack ? JSON.parse(savedHijack) : [...DEFAULT_HIJACK];
+        hijackLogs = savedHijackLogs ? JSON.parse(savedHijackLogs) : [...DEFAULT_HIJACK_LOGS];
         followUpLogs = savedLogs ? JSON.parse(savedLogs) : [...DEFAULT_LOGS];
         syncQueue = savedQueue ? JSON.parse(savedQueue) : [];
         customPics = savedCustomPics ? JSON.parse(savedCustomPics) : [];
@@ -1089,6 +1775,8 @@ function doPost(e) {
       } catch (e) {
         candidates = [...DEFAULT_CANDIDATES];
         followUpLogs = [...DEFAULT_LOGS];
+        hijackList = [...DEFAULT_HIJACK];
+        hijackLogs = [...DEFAULT_HIJACK_LOGS];
         customPics = [];
         masterPics = [];
         masterPools = [];
@@ -1106,6 +1794,8 @@ function doPost(e) {
       localStorage.setItem(STORAGE_KEYS.MASTER_PICS, JSON.stringify(masterPics));
       localStorage.setItem(STORAGE_KEYS.MASTER_POOLS, JSON.stringify(masterPools));
       localStorage.setItem(STORAGE_KEYS.POOL_ADDRESSES, JSON.stringify(dynamicPoolAddresses));
+      localStorage.setItem(STORAGE_KEYS.HIJACK, JSON.stringify(hijackList));
+      localStorage.setItem(STORAGE_KEYS.HIJACK_LOGS, JSON.stringify(hijackLogs));
       updateConnectionUI();
       populatePicDropdowns();
     }
@@ -1114,7 +1804,7 @@ function doPost(e) {
       const toast = document.getElementById('toast');
       toast.textContent = msg;
       toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 2800);
+      setTimeout(() => toast.classList.add('hidden'), 3400);
     }
 
     function getFormattedNow() {
@@ -1165,7 +1855,6 @@ function doPost(e) {
     function populatePicDropdowns() {
       const allPics = getAllKnownPics();
 
-      // 1. Update Dropdown di Modal Profil PIC Hunter
       const profileSelect = document.getElementById('picSelectInput');
       if (profileSelect) {
         const optionsHtml = allPics
@@ -1177,10 +1866,8 @@ function doPost(e) {
         }
       }
 
-      // 2. Update Dropdown Cabang Pool dari MASTER_PIC_POOL
       populatePoolDropdown();
 
-      // 3. Update Dropdown Filter PIC di Dashboard Pipeline & Tab Rekap KPI
       const filterSelects = [
         document.getElementById('picFilterSelect'),
         document.getElementById('kpiPicFilterSelect')
@@ -1198,7 +1885,6 @@ function doPost(e) {
         sel.value = (currentPicFilter === 'ALL' || allPics.includes(currentPicFilter)) ? currentPicFilter : 'ALL';
       });
 
-      // Tampilkan / Sembunyikan tombol Reset Filter PIC
       const resetBtn = document.getElementById('resetPicFilterBtn');
       if (resetBtn) {
         if (currentPicFilter !== 'ALL') {
@@ -1232,11 +1918,18 @@ function doPost(e) {
       const btn = document.getElementById('connBadgeBtn');
       const dot = document.getElementById('connDot');
       const txt = document.getElementById('connText');
+      const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 
       if (apiUrl && apiUrl.startsWith('http')) {
-        btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-extrabold bg-emerald-500/25 border border-emerald-300/60 text-emerald-100 active:scale-95 transition';
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-300 animate-pulse';
-        txt.textContent = 'Terhubung Sheets';
+        if (!isOnline) {
+          btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-extrabold bg-rose-500/25 border border-rose-300/60 text-rose-100 active:scale-95 transition';
+          dot.className = 'w-2 h-2 rounded-full bg-rose-300';
+          txt.textContent = 'Perangkat Offline';
+        } else {
+          btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-extrabold bg-emerald-500/25 border border-emerald-300/60 text-emerald-100 active:scale-95 transition';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-300 animate-pulse';
+          txt.textContent = 'Terhubung Sheets';
+        }
       } else {
         btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-extrabold bg-amber-500/25 border border-amber-300/50 text-amber-100 active:scale-95 transition';
         dot.className = 'w-2 h-2 rounded-full bg-amber-300';
@@ -1244,9 +1937,15 @@ function doPost(e) {
       }
 
       const banner = document.getElementById('pendingQueueBanner');
+      const detailEl = document.getElementById('pendingQueueDetail');
       if (syncQueue.length > 0 && apiUrl) {
         banner.classList.remove('hidden');
         document.getElementById('pendingQueueCount').textContent = syncQueue.length;
+        if (detailEl) {
+          detailEl.textContent = !isOnline
+            ? 'Koneksi internet terputus • Tekan Sync saat kembali online'
+            : (lastSyncFeedback || 'Tersimpan di antrean lokal • Siap dikirim ke Sheets');
+        }
       } else {
         banner.classList.add('hidden');
       }
@@ -1304,9 +2003,13 @@ function doPost(e) {
       hunterProfile = { pic: finalPic, pool };
       persistLocalState();
       renderCandidates();
+      renderHijackList();
       renderKpiAnalytics();
       if (activeCandidateId && !document.getElementById('detailModal').classList.contains('hidden')) {
         openDetailModal(activeCandidateId);
+      }
+      if (activeHijackId && !document.getElementById('hijackDetailModal').classList.contains('hidden')) {
+        openHijackDetailModal(activeHijackId);
       }
       closeProfileModal();
       showToast(`👤 Profil aktif: ${finalPic} (${pool})`);
@@ -1348,31 +2051,52 @@ function doPost(e) {
     }
 
     function resetToDemoData() {
+      const pendingInfo = syncQueue.length > 0 ? `\n⚠️ Ada ${syncQueue.length} data di antrean pending sync yang ikut terhapus.` : '';
+      if (!confirm(`Yakin ingin mereset cache lokal? Data Pipeline & Hijack yang belum tersinkron ke Google Sheets di perangkat ini akan dihapus.${pendingInfo}`)) {
+        return;
+      }
       localStorage.removeItem(STORAGE_KEYS.CANDIDATES);
       localStorage.removeItem(STORAGE_KEYS.LOGS);
       localStorage.removeItem(STORAGE_KEYS.QUEUE);
       localStorage.removeItem(STORAGE_KEYS.MASTER_PICS);
       localStorage.removeItem(STORAGE_KEYS.MASTER_POOLS);
       localStorage.removeItem(STORAGE_KEYS.POOL_ADDRESSES);
+      localStorage.removeItem(STORAGE_KEYS.HIJACK);
+      localStorage.removeItem(STORAGE_KEYS.HIJACK_LOGS);
       candidates = [...DEFAULT_CANDIDATES];
       followUpLogs = [...DEFAULT_LOGS];
+      hijackList = [...DEFAULT_HIJACK];
+      hijackLogs = [...DEFAULT_HIJACK_LOGS];
       syncQueue = [];
+      lastSyncFeedback = '';
       masterPics = [];
       masterPools = [];
       dynamicPoolAddresses = { ...POOL_ADDRESSES };
       currentPicFilter = 'ALL';
       currentFilter = 'ALL';
+      currentHijackPicFilter = 'ALL';
+      currentHijackFilter = 'ALL';
       persistLocalState();
       renderCandidates();
+      renderHijackList();
       renderKpiAnalytics();
-      showToast('🔄 Cache lokal direset ke data contoh');
+      showToast('🔄 Cache lokal Pipeline & Hijack direset ke data contoh');
     }
 
     async function pushPayloadToSheets(payload) {
+      const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
       if (!apiUrl || !apiUrl.startsWith('http')) {
         syncQueue.push(payload);
+        lastSyncFeedback = 'URL Apps Script belum diatur • Masuk antrean lokal';
         persistLocalState();
-        return false;
+        return { queued: true, dispatched: false, reason: 'no_url' };
+      }
+
+      if (!isOnline) {
+        syncQueue.push(payload);
+        lastSyncFeedback = 'Perangkat sedang offline • Masuk antrean lokal';
+        persistLocalState();
+        return { queued: true, dispatched: false, reason: 'offline' };
       }
 
       try {
@@ -1382,18 +2106,36 @@ function doPost(e) {
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        return true;
+        lastSyncFeedback = 'Terkirim ke Web App (Sheets + Drive) • Tekan Sync untuk memuat link foto Drive';
+        persistLocalState();
+        return { queued: false, dispatched: true, reason: 'dispatched' };
       } catch (err) {
         syncQueue.push(payload);
+        lastSyncFeedback = 'Gagal kirim POST • Masuk antrean untuk dicoba ulang';
         persistLocalState();
-        return false;
+        return { queued: true, dispatched: false, reason: 'network_error' };
       }
     }
 
     async function syncWithGoogleSheets() {
-      if (!apiUrl || !apiUrl.startsWith('http')) {
+      const trimmedUrl = (apiUrl || '').trim();
+      if (!trimmedUrl || !trimmedUrl.startsWith('http')) {
         openApiModal();
         showToast('ℹ️ Masukkan URL Web App Apps Script terlebih dahulu');
+        return;
+      }
+
+      if (!trimmedUrl.endsWith('/exec')) {
+        lastSyncFeedback = 'URL tidak berakhiran /exec • Cek Web App URL deployment';
+        updateConnectionUI();
+        showToast('⚠️ URL harus berakhiran /exec (bukan /dev atau link editor)');
+        return;
+      }
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        lastSyncFeedback = 'Tidak ada koneksi internet saat mencoba sync';
+        updateConnectionUI();
+        showToast('📴 Perangkat sedang offline • Data tetap aman di antrean lokal');
         return;
       }
 
@@ -1402,23 +2144,46 @@ function doPost(e) {
       showToast('🔄 Menyinkronkan dengan Google Sheets...');
 
       try {
-        // 1. Flush offline queue first
         if (syncQueue.length > 0) {
           const queueCopy = [...syncQueue];
-          syncQueue = [];
+          const remainingQueue = [];
           for (const item of queueCopy) {
-            await fetch(apiUrl, {
-              method: 'POST',
-              mode: 'no-cors',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify(item)
-            });
+            try {
+              await fetch(trimmedUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(item)
+              });
+            } catch (postErr) {
+              remainingQueue.push(item);
+            }
+          }
+          syncQueue = remainingQueue;
+          if (syncQueue.length > 0) {
+            lastSyncFeedback = `${syncQueue.length} item gagal dikirim ulang • Cek koneksi/URL`;
           }
         }
 
-        // 2. Fetch latest rows & MASTER_PIC_POOL from Google Sheets (doGet)
-        const response = await fetch(apiUrl);
-        const result = await response.json();
+        const response = await fetch(trimmedUrl, { redirect: 'follow' });
+        const rawText = await response.text();
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        let result = null;
+        try {
+          result = JSON.parse(rawText);
+        } catch (parseErr) {
+          const isGoogleLoginHtml =
+            rawText.includes('accounts.google.com') ||
+            rawText.includes('ServiceLogin') ||
+            rawText.includes('Sign in');
+          if (isGoogleLoginHtml) {
+            throw new Error('Akses Web App butuh login (set Who has access ke Anyone lalu New deployment)');
+          }
+          throw new Error('Respons bukan JSON valid (cek /exec & versi deploy Apps Script)');
+        }
 
         if (result && result.status === 'success') {
           if (Array.isArray(result.masterPics) && result.masterPics.length > 0) {
@@ -1431,22 +2196,64 @@ function doPost(e) {
             dynamicPoolAddresses = { ...POOL_ADDRESSES, ...result.poolAddresses };
           }
           if (Array.isArray(result.candidates) && result.candidates.length > 0) {
-            candidates = result.candidates.reverse();
+            const localPhotoById = {};
+            candidates.forEach(localItem => {
+              if (localItem.id && localItem.fotoSim) {
+                localPhotoById[localItem.id] = localItem.fotoSim;
+              }
+            });
+            candidates = result.candidates.reverse().map(remoteItem => {
+              const driveLink = extractPhotoUrlOrFlag(remoteItem.fotoDriveUrl || remoteItem.fotoSim);
+              const localFallback = localPhotoById[remoteItem.id] || '';
+              return {
+                ...remoteItem,
+                fotoDriveUrl: driveLink,
+                fotoSim: localFallback || driveLink
+              };
+            });
           }
           if (Array.isArray(result.logs) && result.logs.length > 0) {
             followUpLogs = result.logs.reverse();
           }
+          if (Array.isArray(result.hijack) && result.hijack.length > 0) {
+            const localHijackPhotoById = {};
+            hijackList.forEach(localItem => {
+              if (localItem.id && localItem.fotoSim) {
+                localHijackPhotoById[localItem.id] = localItem.fotoSim;
+              }
+            });
+            hijackList = result.hijack.reverse().map(remoteItem => {
+              const driveLink = extractPhotoUrlOrFlag(remoteItem.fotoDriveUrl || remoteItem.fotoSim);
+              const localFallback = localHijackPhotoById[remoteItem.id] || '';
+              return {
+                ...remoteItem,
+                fotoDriveUrl: driveLink,
+                fotoSim: localFallback || driveLink
+              };
+            });
+          }
+          if (Array.isArray(result.hijackLogs) && result.hijackLogs.length > 0) {
+            hijackLogs = result.hijackLogs.reverse();
+          }
+          lastSyncFeedback = syncQueue.length === 0
+            ? 'Semua antrean tersinkron & data terbaru dimuat dari Sheets'
+            : `${syncQueue.length} item masih tertahan di antrean`;
           persistLocalState();
           renderCandidates();
+          renderHijackList();
           renderKpiAnalytics();
           showToast(`✅ Berhasil sync (${candidates.length} kandidat • MASTER_PIC_POOL aktif)`);
         } else {
+          const errMsg = result && result.message ? result.message : 'Respons Apps Script tidak valid';
+          lastSyncFeedback = `Error Apps Script: ${errMsg}`;
           persistLocalState();
-          showToast('✅ Data terkirim ke Google Sheets');
+          showToast(`⚠️ ${errMsg}`);
         }
       } catch (err) {
+        const detail = err && err.message ? err.message : 'cek izin deploy Anyone di Apps Script';
+        lastSyncFeedback = `Gagal tarik data: ${detail}`;
         persistLocalState();
-        showToast('⚠️ Gagal tarik data (cek izin deploy Anyone di Apps Script)');
+        showToast(`⚠️ Gagal tarik data (${detail})`);
       } finally {
         icon.classList.remove('animate-spin');
       }
@@ -1499,7 +2306,11 @@ function doPost(e) {
     }
 
     function updateCounters() {
-      const scopedCandidates = getCandidatesBySelectedPic();
+      const isHijackTab = activeMainTab === 'hijack';
+      const scopedCandidates = isHijackTab
+        ? (currentHijackPicFilter === 'ALL' ? hijackList : hijackList.filter(h => (h.namaPic || '').trim() === currentHijackPicFilter))
+        : getCandidatesBySelectedPic();
+
       const total = scopedCandidates.length;
       const hot = scopedCandidates.filter(c => c.statusLead === 'Hot').length;
       const warm = scopedCandidates.filter(c => c.statusLead === 'Warm').length;
@@ -1508,13 +2319,17 @@ function doPost(e) {
       const join = scopedCandidates.filter(c => c.statusLead === 'Join').length;
       const joinRate = total > 0 ? Math.round((join / total) * 100) : 0;
 
+      const activePicLabel = isHijackTab ? currentHijackPicFilter : currentPicFilter;
+      document.getElementById('kpiTitleLabel').textContent = isHijackTab ? 'RINGKASAN HIJACK' : 'RINGKASAN HUNTING';
       document.getElementById('kpiScopeBadge').textContent =
-        currentPicFilter === 'ALL' ? 'Filter: Semua PIC' : `PIC: ${currentPicFilter}`;
+        activePicLabel === 'ALL' ? 'Filter: Semua PIC' : `PIC: ${activePicLabel}`;
 
       document.getElementById('kpiTotal').textContent = total;
       document.getElementById('kpiHot').textContent = hot;
       document.getElementById('kpiTes').textContent = tes;
       document.getElementById('kpiJoin').textContent = `${joinRate}%`;
+
+      if (isHijackTab) return;
 
       document.getElementById('count-ALL').textContent = total;
       document.getElementById('count-Hot').textContent = hot;
@@ -1559,7 +2374,7 @@ function doPost(e) {
           <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
             <div class="text-3xl mb-2">🚛</div>
             <p class="font-extrabold text-sm text-slate-800">Belum ada kandidat${picHint} pada filter ini</p>
-            <p class="text-xs text-slate-500 mt-1">Ubah filter PIC/status atau tekan <b>+ Tambah Kandidat</b> di bawah.</p>
+            <p class="text-xs text-slate-500 mt-1">Ubah filter PIC/status atau tekan <b>+ Tambah Hunting</b> di bawah.</p>
           </div>
         `;
         return;
@@ -1567,12 +2382,16 @@ function doPost(e) {
 
       container.innerHTML = filtered.map(c => {
         const st = getStatusStyle(c.statusLead);
+        const isOwner = canModifyCandidate(c);
         return `
           <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs hover:border-siba-maroon/40 transition">
             <div onclick="openDetailModal('${c.id}')" class="cursor-pointer">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <h3 class="font-extrabold text-sm text-slate-900">${escapeHtml(c.nama)}</h3>
+                  <div class="flex items-center gap-1.5">
+                    <h3 class="font-extrabold text-sm text-slate-900">${escapeHtml(c.nama)}</h3>
+                    ${!isOwner ? `<span title="Dikunci: hanya PIC terkait (${escapeHtml(c.picHunter)}) yang dapat mengubah hasil" class="text-[11px] bg-amber-100 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded-md font-bold">🔒</span>` : ''}
+                  </div>
                   <div class="flex flex-wrap items-center gap-1.5 mt-1">
                     <span class="px-2 py-0.5 bg-siba-navy text-white text-[10px] font-extrabold rounded">${escapeHtml(c.jenisSim)}</span>
                     ${c.masaBerlakuSim && c.masaBerlakuSim !== '-' ? `<span class="text-[10px] font-bold text-slate-500">(s/d ${escapeHtml(c.masaBerlakuSim)})</span>` : ''}
@@ -1634,9 +2453,10 @@ function doPost(e) {
       const c = candidates.find(item => item.id === id);
       if (!c) return;
 
-      let phoneClean = String(c.noWa || '').replace(/\D/g, '');
-      if (phoneClean.startsWith('0')) {
-        phoneClean = '62' + phoneClean.slice(1);
+      const phoneClean = normalizePhoneNumber(c.noWa);
+      if (!phoneClean || phoneClean.length < 10) {
+        showToast('⚠️ Nomor WhatsApp kandidat belum valid');
+        return;
       }
 
       const poolLocation = dynamicPoolAddresses[c.cabangPool] || `Pool PT Siba Surya Cabang ${c.cabangPool}`;
@@ -1672,7 +2492,7 @@ function doPost(e) {
       document.getElementById('capturePicIndicator').textContent = `${hunterProfile.pic} (${hunterProfile.pool})`;
       document.getElementById('simPhotoThumb').classList.add('hidden');
       document.getElementById('simPhotoIcon').classList.remove('hidden');
-      document.getElementById('simPhotoStatus').textContent = 'Opsional • Kamera HP / Galeri';
+      document.getElementById('simPhotoStatus').textContent = 'Lokal HP + upload link Google Drive';
       document.getElementById('quickCaptureModal').classList.remove('hidden');
     }
 
@@ -1723,23 +2543,34 @@ function doPost(e) {
       );
     }
 
-    function handleSimPhotoUpload(e) {
+    async function handleSimPhotoUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (ev) {
-        uploadedSimBase64 = ev.target.result;
+      try {
+        document.getElementById('simPhotoStatus').textContent = '⏳ Mengompres foto...';
+        uploadedSimBase64 = await compressImageFile(file, 800, 0.72);
         const thumb = document.getElementById('simPhotoThumb');
         thumb.src = uploadedSimBase64;
         thumb.classList.remove('hidden');
         document.getElementById('simPhotoIcon').classList.add('hidden');
-        document.getElementById('simPhotoStatus').textContent = `✅ ${file.name} siap disimpan`;
-      };
-      reader.readAsDataURL(file);
+        const kbSize = Math.round((uploadedSimBase64.length * 3) / 4 / 1024);
+        document.getElementById('simPhotoStatus').textContent = `✅ ${file.name} (~${kbSize} KB • siap ke Drive)`;
+      } catch (err) {
+        showToast('⚠️ Gagal memproses foto, silakan coba ulang');
+        document.getElementById('simPhotoStatus').textContent = 'Lokal HP + upload link Google Drive';
+      }
     }
 
     async function saveNewCandidate(e) {
       e.preventDefault();
+      const rawPhone = document.getElementById('capPhone').value.trim();
+      const normalizedPhone = normalizePhoneNumber(rawPhone);
+      if (!normalizedPhone || normalizedPhone.length < 10 || normalizedPhone.length > 15) {
+        showToast('⚠️ Masukkan nomor WA aktif yang valid (10–15 digit)');
+        document.getElementById('capPhone').focus();
+        return;
+      }
+
       const nowStr = getFormattedNow();
       const newId = `KND-2026-${String(Math.floor(100 + Math.random() * 900))}`;
 
@@ -1749,13 +2580,14 @@ function doPost(e) {
         picHunter: hunterProfile.pic,
         cabangPool: hunterProfile.pool,
         nama: document.getElementById('capName').value.trim(),
-        noWa: document.getElementById('capPhone').value.trim(),
+        noWa: normalizedPhone,
         jenisSim: document.getElementById('capSim').value,
         masaBerlakuSim: document.getElementById('capSimExpiry').value || '-',
         domisili: document.getElementById('capDomicile').value.trim(),
         titikHunting: document.getElementById('capSpot').value.trim(),
         gpsKoordinat: document.getElementById('capGps').value || '-',
         fotoSim: uploadedSimBase64,
+        fotoDriveUrl: '',
         statusLead: document.getElementById('capStatus').value,
         lastFollowUp: nowStr,
         jadwalDatang: document.getElementById('capSchedule').value || '',
@@ -1779,18 +2611,19 @@ function doPost(e) {
       renderCandidates();
       renderKpiAnalytics();
       document.getElementById('captureForm').reset();
+      previewNormalizedPhone('capPhone', 'capPhoneHint');
       selectCaptureStatus('Hot');
       closeQuickCapture();
 
-      const synced = await pushPayloadToSheets({
+      const pushResult = await pushPayloadToSheets({
         action: 'ADD_CANDIDATE',
         data: candidateObj
       });
 
       showToast(
-        synced
-          ? `✅ ${candidateObj.nama} tersimpan & terkirim ke Google Sheets!`
-          : `💾 ${candidateObj.nama} tersimpan di HP (akan sync saat online)`
+        pushResult.dispatched
+          ? `✅ ${candidateObj.nama} & foto dikirim ke Drive + Sheets!`
+          : `💾 ${candidateObj.nama} tersimpan lokal (antrean sync aktif)`
       );
     }
 
@@ -1815,7 +2648,15 @@ function doPost(e) {
       document.getElementById('detGpsExpiry').textContent = `${c.gpsKoordinat} | SIM: ${c.masaBerlakuSim || '-'}`;
 
       const photoBox = document.getElementById('detPhotoBox');
-      if (c.fotoSim && c.fotoSim.startsWith('data:image')) {
+      const driveLinkEl = document.getElementById('detPhotoDriveLink');
+      const driveUrl = extractPhotoUrlOrFlag(c.fotoDriveUrl || c.fotoSim);
+      if (driveUrl) {
+        driveLinkEl.href = driveUrl;
+        driveLinkEl.classList.remove('hidden');
+      } else {
+        driveLinkEl.classList.add('hidden');
+      }
+      if (c.fotoSim && (c.fotoSim.startsWith('data:image') || c.fotoSim.startsWith('http'))) {
         document.getElementById('detPhotoImg').src = c.fotoSim;
         photoBox.classList.remove('hidden');
       } else {
@@ -1840,7 +2681,6 @@ function doPost(e) {
       document.getElementById('fuSchedule').value = c.jadwalDatang || '';
       document.getElementById('fuNotes').value = '';
 
-      // Render Logs for this candidate
       const cLogs = followUpLogs.filter(l => l.idKandidat === c.id);
       const logsContainer = document.getElementById('detLogsList');
       if (cLogs.length === 0) {
@@ -1905,43 +2745,86 @@ function doPost(e) {
       renderKpiAnalytics();
       openDetailModal(c.id);
 
-      const synced = await pushPayloadToSheets({
+      const pushResult = await pushPayloadToSheets({
         action: 'UPDATE_FOLLOWUP',
         data: logEntry
       });
 
       showToast(
-        synced
-          ? `✅ Status & Log Follow-Up terkirim ke Sheets!`
-          : `💾 Log tersimpan lokal di HP (siap sync)`
+        pushResult.dispatched
+          ? `✅ Status & Log Follow-Up dikirim ke Web App Sheets`
+          : `💾 Log tersimpan lokal di HP (antrean sync aktif)`
       );
     }
 
     // =========================================================================
-    // TAB NAVIGATION, KPI FUNNEL (PER PIC / SEMUA) & COPY SCRIPT
+    // TAB NAVIGATION, KPI FUNNEL (PIPELINE & HIJACK) & COPY SCRIPT
     // =========================================================================
+    function setKpiDataMode(mode) {
+      kpiDataMode = mode === 'hijack' ? 'hijack' : 'pipeline';
+      const btnPipeline = document.getElementById('kpiMode-pipeline');
+      const btnHijack = document.getElementById('kpiMode-hijack');
+      if (btnPipeline && btnHijack) {
+        if (kpiDataMode === 'hijack') {
+          btnHijack.className = 'py-2 px-3 rounded-xl text-xs font-extrabold bg-siba-navy text-white shadow-xs transition';
+          btnPipeline.className = 'py-2 px-3 rounded-xl text-xs font-bold text-slate-700 hover:text-siba-navy transition';
+        } else {
+          btnPipeline.className = 'py-2 px-3 rounded-xl text-xs font-extrabold bg-siba-navy text-white shadow-xs transition';
+          btnHijack.className = 'py-2 px-3 rounded-xl text-xs font-bold text-slate-700 hover:text-siba-navy transition';
+        }
+      }
+      renderKpiAnalytics();
+    }
+
     function renderKpiAnalytics() {
-      const scoped = getCandidatesBySelectedPic();
+      const isHijackMode = kpiDataMode === 'hijack';
+      const sourceItems = isHijackMode ? hijackList : candidates;
+      const getItemPic = item => (isHijackMode ? item.namaPic : item.picHunter) || 'Lainnya';
+
+      const scoped = currentPicFilter === 'ALL'
+        ? sourceItems
+        : sourceItems.filter(item => getItemPic(item).trim() === currentPicFilter);
+
       const total = scoped.length || 1;
       const warmPlus = scoped.filter(c => ['Warm', 'Hot', 'Datang Tes', 'Join'].includes(c.statusLead)).length;
       const hotPlus = scoped.filter(c => ['Hot', 'Datang Tes', 'Join'].includes(c.statusLead)).length;
       const tesPlus = scoped.filter(c => ['Datang Tes', 'Join'].includes(c.statusLead)).length;
       const joinCount = scoped.filter(c => c.statusLead === 'Join').length;
 
+      const funnelTitle = document.getElementById('funnelTitle');
+      if (funnelTitle) {
+        funnelTitle.textContent = isHijackMode ? 'Funnel Konversi Hijack PT Lain' : 'Funnel Konversi Kandidat';
+      }
+
+      const poolBreakdownTitle = document.getElementById('poolBreakdownTitle');
+      if (poolBreakdownTitle) {
+        poolBreakdownTitle.textContent = isHijackMode
+          ? '🏢 Sebaran Hijack per Cabang Pool'
+          : '🏢 Sebaran Kandidat per Cabang Pool';
+      }
+
+      const picBreakdownTitle = document.getElementById('picBreakdownTitle');
+      if (picBreakdownTitle) {
+        picBreakdownTitle.textContent = isHijackMode
+          ? '👤 Produktivitas PIC Hijack'
+          : '👤 Produktivitas PIC Hunter';
+      }
+
       const funnelSubtitle = document.getElementById('funnelSubtitle');
       if (funnelSubtitle) {
+        const modeLabel = isHijackMode ? 'Hijack' : 'Hunting';
         funnelSubtitle.textContent =
           currentPicFilter === 'ALL'
-            ? 'Menampilkan seluruh PIC Hunter'
-            : `Khusus PIC Hunter: ${currentPicFilter}`;
+            ? `Menampilkan seluruh PIC (${modeLabel})`
+            : `Khusus PIC ${currentPicFilter} (${modeLabel})`;
       }
 
       document.getElementById('conversionBadge').textContent = `${scoped.length > 0 ? Math.round((joinCount / total) * 100) : 0}% Join`;
 
       const stages = [
-        { label: 'Total Kontak Lapangan', count: scoped.length, pct: scoped.length > 0 ? 100 : 0, bar: 'bg-siba-navy' },
+        { label: isHijackMode ? 'Total Kontak Hijack' : 'Total Kontak Lapangan', count: scoped.length, pct: scoped.length > 0 ? 100 : 0, bar: 'bg-siba-navy' },
         { label: 'Warm & Kualifikasi SIM', count: warmPlus, pct: scoped.length > 0 ? Math.round((warmPlus / total) * 100) : 0, bar: 'bg-amber-500' },
-        { label: 'Hot Leads (Siap Tes)', count: hotPlus, pct: scoped.length > 0 ? Math.round((hotPlus / total) * 100) : 0, bar: 'bg-siba-maroon' },
+        { label: isHijackMode ? 'Hot Leads (Siap Pindah)' : 'Hot Leads (Siap Tes)', count: hotPlus, pct: scoped.length > 0 ? Math.round((hotPlus / total) * 100) : 0, bar: 'bg-siba-maroon' },
         { label: 'Datang Tes ke Pool', count: tesPlus, pct: scoped.length > 0 ? Math.round((tesPlus / total) * 100) : 0, bar: 'bg-indigo-600' },
         { label: 'Resmi Join Armada', count: joinCount, pct: scoped.length > 0 ? Math.round((joinCount / total) * 100) : 0, bar: 'bg-emerald-600' }
       ];
@@ -1958,27 +2841,26 @@ function doPost(e) {
         </div>
       `).join('');
 
-      // Breakdown per Pool (menyesuaikan PIC yang difilter)
       const poolCounts = {};
       scoped.forEach(c => {
         poolCounts[c.cabangPool] = (poolCounts[c.cabangPool] || 0) + 1;
       });
 
+      const unitLabel = isHijackMode ? 'Data Hijack' : 'Kandidat';
       const poolEntries = Object.entries(poolCounts).sort((a, b) => b[1] - a[1]);
       document.getElementById('poolBreakdown').innerHTML = poolEntries.length
         ? poolEntries.map(([pool, cnt]) => `
             <div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
               <span class="font-bold text-slate-700">Pool ${escapeHtml(pool)}</span>
-              <span class="px-2.5 py-0.5 bg-slate-100 text-siba-navy font-extrabold rounded-full">${cnt} Kandidat</span>
+              <span class="px-2.5 py-0.5 bg-slate-100 text-siba-navy font-extrabold rounded-full">${cnt} ${unitLabel}</span>
             </div>
           `).join('')
-        : `<p class="text-[11px] text-slate-400 italic">Belum ada data kandidat untuk PIC ini.</p>`;
+        : `<p class="text-[11px] text-slate-400 italic">Belum ada data ${unitLabel.toLowerCase()} untuk PIC ini.</p>`;
 
-      // Breakdown per PIC Hunter (selalu menampilkan perbandingan semua PIC dan bisa diklik)
       const picCounts = {};
       getAllKnownPics().forEach(p => { picCounts[p] = 0; });
-      candidates.forEach(c => {
-        const name = (c.picHunter || 'Lainnya').trim();
+      sourceItems.forEach(c => {
+        const name = getItemPic(c).trim();
         picCounts[name] = (picCounts[name] || 0) + 1;
       });
 
@@ -2000,23 +2882,48 @@ function doPost(e) {
                 ${isSelected ? '<span>✅</span>' : ''}
                 <span>${escapeHtml(pic)}</span>
               </span>
-              <span class="px-2.5 py-0.5 ${isSelected ? 'bg-siba-maroon text-white' : 'bg-rose-50 text-siba-maroon'} font-extrabold rounded-full">${cnt} Kandidat</span>
+              <span class="px-2.5 py-0.5 ${isSelected ? 'bg-siba-maroon text-white' : 'bg-rose-50 text-siba-maroon'} font-extrabold rounded-full">${cnt} ${unitLabel}</span>
             </button>
           `;
         }).join('');
     }
 
+    function handleFabClick() {
+      if (activeMainTab === 'hijack') {
+        openHijackCapture();
+      } else {
+        openQuickCapture();
+      }
+    }
+
     function switchMainTab(tab) {
-      ['pipeline', 'kpi', 'setup'].forEach(t => {
+      activeMainTab = tab;
+      ['pipeline', 'hijack', 'kpi', 'setup'].forEach(t => {
         document.getElementById(`view-${t}`).classList.add('hidden');
         const btn = document.getElementById(`nav-${t}`);
-        btn.className = 'nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-500 hover:text-siba-navy font-semibold';
+        btn.className = 'nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500 hover:text-siba-navy font-semibold';
       });
 
       document.getElementById(`view-${tab}`).classList.remove('hidden');
       const activeBtn = document.getElementById(`nav-${tab}`);
-      activeBtn.className = 'nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl text-siba-maroon font-extrabold';
+      activeBtn.className = 'nav-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-siba-maroon font-extrabold';
 
+      const fabLabel = document.getElementById('mainFabLabel');
+      const fabBtn = document.getElementById('mainFabBtn');
+      if (fabLabel && fabBtn) {
+        if (tab === 'hijack') {
+          fabLabel.textContent = 'Tambah Hijack';
+          fabBtn.classList.remove('bg-siba-maroon', 'hover:bg-siba-maroonDark');
+          fabBtn.classList.add('bg-siba-navy', 'hover:bg-siba-navyDark');
+        } else {
+          fabLabel.textContent = 'Tambah Hunting';
+          fabBtn.classList.remove('bg-siba-navy', 'hover:bg-siba-navyDark');
+          fabBtn.classList.add('bg-siba-maroon', 'hover:bg-siba-maroonDark');
+        }
+      }
+
+      if (tab === 'hijack') renderHijackList();
+      else updateCounters();
       if (tab === 'kpi') renderKpiAnalytics();
     }
 
@@ -2031,14 +2938,465 @@ function doPost(e) {
     }
 
     // =========================================================================
+    // MENU HIJACK: RENDER, FILTER, CAPTURE, DETAIL, LOG_HIJACK & WA
+    // =========================================================================
+    function getHijackKnownPics() {
+      const picSet = new Set(getAllKnownPics());
+      hijackList.forEach(h => { if (h.namaPic && h.namaPic.trim()) picSet.add(h.namaPic.trim()); });
+      return Array.from(picSet);
+    }
+
+    function populateHijackPicDropdown() {
+      const sel = document.getElementById('hijackPicFilterSelect');
+      if (!sel) return;
+      const allPics = getHijackKnownPics();
+      let html = `<option value="ALL">Semua PIC (${hijackList.length})</option>`;
+      allPics.forEach(pic => {
+        const cnt = hijackList.filter(h => (h.namaPic || '').trim() === pic).length;
+        html += `<option value="${escapeHtml(pic)}">${escapeHtml(pic)} (${cnt})</option>`;
+      });
+      sel.innerHTML = html;
+      sel.value = (currentHijackPicFilter === 'ALL' || allPics.includes(currentHijackPicFilter)) ? currentHijackPicFilter : 'ALL';
+
+      const resetBtn = document.getElementById('resetHijackPicFilterBtn');
+      if (resetBtn) {
+        if (currentHijackPicFilter !== 'ALL') resetBtn.classList.remove('hidden');
+        else resetBtn.classList.add('hidden');
+      }
+    }
+
+    function canModifyHijack(item) {
+      if (!item) return false;
+      const activePic = normalizePic(hunterProfile.pic);
+      const ownerPic = normalizePic(item.namaPic);
+      return Boolean(activePic && ownerPic && activePic === ownerPic);
+    }
+
+    function setHijackPicFilter(picName) {
+      currentHijackPicFilter = picName || 'ALL';
+      renderHijackList();
+    }
+
+    function setHijackFilter(status) {
+      currentHijackFilter = status;
+      document.querySelectorAll('.hfilter-tab').forEach(btn => {
+        btn.className = 'hfilter-tab px-3 py-1.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-300 whitespace-nowrap transition';
+      });
+      const active = document.getElementById(`htab-${status}`);
+      if (active) {
+        active.className = 'hfilter-tab px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-siba-navy text-white shadow-xs whitespace-nowrap transition';
+      }
+      renderHijackList();
+    }
+
+    function updateHijackCounters() {
+      const scoped = currentHijackPicFilter === 'ALL'
+        ? hijackList
+        : hijackList.filter(h => (h.namaPic || '').trim() === currentHijackPicFilter);
+
+      document.getElementById('hijackTotalBadge').textContent = `${scoped.length} Data`;
+      document.getElementById('hcount-ALL').textContent = scoped.length;
+      document.getElementById('hcount-Hot').textContent = scoped.filter(h => h.statusLead === 'Hot').length;
+      document.getElementById('hcount-Warm').textContent = scoped.filter(h => h.statusLead === 'Warm').length;
+      document.getElementById('hcount-Cold').textContent = scoped.filter(h => h.statusLead === 'Cold').length;
+      document.getElementById('hcount-Datang Tes').textContent = scoped.filter(h => h.statusLead === 'Datang Tes').length;
+      document.getElementById('hcount-Join').textContent = scoped.filter(h => h.statusLead === 'Join').length;
+    }
+
+    function renderHijackList() {
+      populateHijackPicDropdown();
+      updateHijackCounters();
+      updateCounters();
+      const q = (document.getElementById('hijackSearchInput').value || '').toLowerCase().trim();
+      const container = document.getElementById('hijackList');
+      if (!container) return;
+
+      const filtered = hijackList.filter(h => {
+        const matchPic = currentHijackPicFilter === 'ALL' || (h.namaPic || '').trim() === currentHijackPicFilter;
+        const matchTab = currentHijackFilter === 'ALL' || h.statusLead === currentHijackFilter;
+        const matchSearch =
+          (h.namaPt || '').toLowerCase().includes(q) ||
+          (h.picSopir || '').toLowerCase().includes(q) ||
+          (h.namaPic || '').toLowerCase().includes(q) ||
+          (h.noWa || '').toLowerCase().includes(q) ||
+          (h.domisili || '').toLowerCase().includes(q) ||
+          (h.titikLokasi || '').toLowerCase().includes(q);
+        return matchPic && matchTab && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
+            <div class="text-3xl mb-2">⚡</div>
+            <p class="font-extrabold text-sm text-slate-800">Belum ada data Hijack pada filter ini</p>
+            <p class="text-xs text-slate-500 mt-1">Tekan tombol <b>+ Tambah Hijack</b> di bawah untuk menambahkan data sopir PT lain.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(h => {
+        const st = getStatusStyle(h.statusLead);
+        const isOwner = canModifyHijack(h);
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs hover:border-siba-navy/40 transition">
+            <div onclick="openHijackDetailModal('${h.id}')" class="cursor-pointer">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <h3 class="font-extrabold text-sm text-siba-navy truncate">${escapeHtml(h.namaPt)}</h3>
+                    ${!isOwner ? `<span title="Dikunci: hanya PIC terkait (${escapeHtml(h.namaPic)}) yang dapat mengubah hasil" class="text-[11px] bg-amber-100 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded-md font-bold shrink-0">🔒</span>` : ''}
+                  </div>
+                  <div class="text-[11px] font-bold text-slate-800 mt-0.5">PIC Sopir: <span class="text-siba-maroon">${escapeHtml(h.picSopir)}</span></div>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span class="px-2 py-0.5 bg-slate-800 text-white text-[10px] font-extrabold rounded">${escapeHtml(h.jenisSim)}</span>
+                    <span class="text-[11px] font-bold text-slate-700">• ${escapeHtml(h.domisili)}</span>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${st.badge} shrink-0">
+                  ${st.label}
+                </span>
+              </div>
+
+              <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600">
+                <span class="font-bold text-slate-700 truncate max-w-[55%]">📍 ${escapeHtml(h.titikLokasi)}</span>
+                <span class="text-[10px] font-extrabold text-siba-navy bg-slate-100 px-2 py-0.5 rounded">PIC: ${escapeHtml(h.namaPic)}</span>
+              </div>
+              <div class="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                <span>Pool: <b class="text-slate-600">${escapeHtml(h.cabangPool)}</b></span>
+                <span>FU Terakhir: ${escapeHtml(h.lastFollowUp || '-')}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mt-3">
+              <button
+                type="button"
+                onclick="openHijackWhatsApp('${h.id}')"
+                class="py-2 px-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition"
+              >
+                <span>💬</span> Chat WA
+              </button>
+              ${
+                canModifyHijack(h)
+                  ? `<button
+                      type="button"
+                      onclick="openHijackDetailModal('${h.id}')"
+                      class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-siba-navy font-extrabold rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition"
+                    >
+                      <span>📝</span> Update / Log
+                    </button>`
+                  : `<button
+                      type="button"
+                      onclick="openHijackDetailModal('${h.id}')"
+                      class="py-2 px-3 bg-slate-100 text-slate-500 border border-slate-200 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition"
+                    >
+                      <span>🔒</span> Lihat (${escapeHtml(h.namaPic)})
+                    </button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openHijackWhatsApp(id) {
+      const h = hijackList.find(item => item.id === id);
+      if (!h) return;
+      const phoneClean = normalizePhoneNumber(h.noWa);
+      if (!phoneClean || phoneClean.length < 10) {
+        showToast('⚠️ Nomor WhatsApp Hijack belum valid');
+        return;
+      }
+      const poolLocation = dynamicPoolAddresses[h.cabangPool] || `Pool PT Siba Surya Cabang ${h.cabangPool}`;
+      const message = `Halo Pak *${h.picSopir}* (${h.namaPt}), saya *${hunterProfile.pic}* dari *PT Siba Surya* (${h.cabangPool}).\n\nMenindaklanjuti obrolan kita mengenai peluang bergabung di *${poolLocation}* dengan sistem uang jalan transparan & bonus ritase. Jika Bapak/rekan berkenan diskusi lebih lanjut atau jadwalkan tes, silakan kabari saya ya Pak. Terima kasih! 🚛🙏`;
+      window.open(`https://wa.me/${phoneClean}?text=${encodeURIComponent(message)}`, '_blank');
+    }
+
+    function openHijackCapture() {
+      uploadedHijackPhotoBase64 = '';
+      document.getElementById('hijackCapturePicIndicator').textContent = `${hunterProfile.pic} (${hunterProfile.pool})`;
+      document.getElementById('hCapPic').value = hunterProfile.pic;
+      document.getElementById('hSimPhotoThumb').classList.add('hidden');
+      document.getElementById('hSimPhotoIcon').classList.remove('hidden');
+      document.getElementById('hSimPhotoStatus').textContent = 'Lokal HP + upload link Google Drive';
+      document.getElementById('hijackCaptureModal').classList.remove('hidden');
+    }
+
+    function closeHijackCapture() {
+      document.getElementById('hijackCaptureModal').classList.add('hidden');
+    }
+
+    function selectHijackCaptureStatus(status) {
+      document.getElementById('hCapStatus').value = status;
+      ['Hot', 'Warm', 'Cold'].forEach(s => {
+        document.getElementById(`hCapStatus-${s}`).className = 'hcap-status-btn py-2 px-1 rounded-xl border border-slate-300 bg-white text-slate-600 font-bold text-center';
+      });
+      const active = document.getElementById(`hCapStatus-${status}`);
+      if (status === 'Hot') active.className = 'hcap-status-btn py-2 px-1 rounded-xl border-2 border-red-600 bg-red-50 text-red-700 font-extrabold text-center';
+      else if (status === 'Warm') active.className = 'hcap-status-btn py-2 px-1 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-800 font-extrabold text-center';
+      else active.className = 'hcap-status-btn py-2 px-1 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-800 font-extrabold text-center';
+    }
+
+    function captureHijackGpsLocation() {
+      const gpsInput = document.getElementById('hCapGps');
+      const btn = document.getElementById('hijackGpsBtn');
+      if (!navigator.geolocation) {
+        gpsInput.value = '-6.9667, 110.4167 (Default)';
+        showToast('⚠️ GPS tidak didukung browser');
+        return;
+      }
+      btn.textContent = '⏳ Mencari...';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lng = pos.coords.longitude.toFixed(5);
+          gpsInput.value = `${lat}, ${lng}`;
+          btn.textContent = '✅ Terkunci';
+          showToast(`📍 Koordinat GPS dikunci: ${lat}, ${lng}`);
+        },
+        () => {
+          gpsInput.value = '-6.9667, 110.4167';
+          btn.textContent = '📍 Ambil GPS';
+          showToast('⚠️ Izin lokasi ditolak, menggunakan koordinat area');
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    }
+
+    async function handleHijackPhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        document.getElementById('hSimPhotoStatus').textContent = '⏳ Mengompres foto...';
+        uploadedHijackPhotoBase64 = await compressImageFile(file, 800, 0.72);
+        const thumb = document.getElementById('hSimPhotoThumb');
+        thumb.src = uploadedHijackPhotoBase64;
+        thumb.classList.remove('hidden');
+        document.getElementById('hSimPhotoIcon').classList.add('hidden');
+        const kbSize = Math.round((uploadedHijackPhotoBase64.length * 3) / 4 / 1024);
+        document.getElementById('hSimPhotoStatus').textContent = `✅ ${file.name} (~${kbSize} KB • siap ke Drive)`;
+      } catch (err) {
+        showToast('⚠️ Gagal memproses foto, silakan coba ulang');
+        document.getElementById('hSimPhotoStatus').textContent = 'Lokal HP + upload link Google Drive';
+      }
+    }
+
+    async function saveNewHijack(e) {
+      e.preventDefault();
+      const rawPhone = document.getElementById('hCapPhone').value.trim();
+      const normalizedPhone = normalizePhoneNumber(rawPhone);
+      if (!normalizedPhone || normalizedPhone.length < 10 || normalizedPhone.length > 15) {
+        showToast('⚠️ Masukkan nomor WA aktif yang valid (10–15 digit)');
+        document.getElementById('hCapPhone').focus();
+        return;
+      }
+
+      const nowStr = getFormattedNow();
+      const newId = `HJK-2026-${String(Math.floor(100 + Math.random() * 900))}`;
+
+      const itemObj = {
+        id: newId,
+        tanggalInput: nowStr,
+        namaPic: document.getElementById('hCapPic').value.trim() || hunterProfile.pic,
+        cabangPool: hunterProfile.pool,
+        namaPt: document.getElementById('hCapPt').value.trim(),
+        picSopir: document.getElementById('hCapPicSopir').value.trim(),
+        noWa: normalizedPhone,
+        jenisSim: document.getElementById('hCapSim').value,
+        masaBerlakuSim: document.getElementById('hCapSimExpiry').value || '-',
+        domisili: document.getElementById('hCapDomicile').value.trim(),
+        titikLokasi: document.getElementById('hCapSpot').value.trim(),
+        gpsKoordinat: document.getElementById('hCapGps').value || '-',
+        fotoSim: uploadedHijackPhotoBase64,
+        fotoDriveUrl: '',
+        statusLead: document.getElementById('hCapStatus').value,
+        lastFollowUp: nowStr,
+        jadwalDatang: document.getElementById('hCapSchedule').value || '',
+        keterangan: document.getElementById('hCapNote').value.trim() || 'Input Hijack via SibaHunter App.'
+      };
+
+      hijackList.unshift(itemObj);
+      hijackLogs.unshift({
+        logId: `HLOG-${Date.now()}`,
+        waktu: nowStr,
+        idHijack: newId,
+        namaPt: itemObj.namaPt,
+        picSopir: itemObj.picSopir,
+        namaPic: itemObj.namaPic,
+        metode: 'Ketemu Langsung',
+        statusSebelum: '-',
+        statusSesudah: itemObj.statusLead,
+        catatan: `Input baru Hijack ${itemObj.namaPt} di ${itemObj.titikLokasi}`
+      });
+
+      persistLocalState();
+      renderHijackList();
+      document.getElementById('hijackCaptureForm').reset();
+      previewNormalizedPhone('hCapPhone', 'hCapPhoneHint');
+      selectHijackCaptureStatus('Hot');
+      closeHijackCapture();
+
+      const pushResult = await pushPayloadToSheets({
+        action: 'ADD_HIJACK',
+        data: itemObj
+      });
+
+      showToast(
+        pushResult.dispatched
+          ? `✅ Hijack ${itemObj.namaPt} & foto dikirim ke Drive + Sheets!`
+          : `💾 Data Hijack tersimpan lokal (antrean sync aktif)`
+      );
+    }
+
+    function openHijackDetailModal(id) {
+      activeHijackId = id;
+      const h = hijackList.find(item => item.id === id);
+      if (!h) return;
+
+      const st = getStatusStyle(h.statusLead);
+      document.getElementById('hDetPt').textContent = h.namaPt;
+      const badge = document.getElementById('hDetBadge');
+      badge.textContent = st.label;
+      badge.className = `px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${st.badge}`;
+
+      document.getElementById('hDetSub').textContent = `${h.id} • ${h.jenisSim} • ${h.domisili}`;
+      document.getElementById('hDetPicSopir').textContent = h.picSopir;
+      document.getElementById('hDetPhone').textContent = h.noWa;
+      document.getElementById('hDetPicPool').textContent = `${h.namaPic} • ${h.cabangPool}`;
+      document.getElementById('hDetSpot').textContent = h.titikLokasi;
+      document.getElementById('hDetGpsExpiry').textContent = `${h.gpsKoordinat} | SIM: ${h.masaBerlakuSim || '-'}`;
+
+      const photoBox = document.getElementById('hDetPhotoBox');
+      const hDriveLinkEl = document.getElementById('hDetPhotoDriveLink');
+      const hDriveUrl = extractPhotoUrlOrFlag(h.fotoDriveUrl || h.fotoSim);
+      if (hDriveUrl) {
+        hDriveLinkEl.href = hDriveUrl;
+        hDriveLinkEl.classList.remove('hidden');
+      } else {
+        hDriveLinkEl.classList.add('hidden');
+      }
+      if (h.fotoSim && (h.fotoSim.startsWith('data:image') || h.fotoSim.startsWith('http'))) {
+        document.getElementById('hDetPhotoImg').src = h.fotoSim;
+        photoBox.classList.remove('hidden');
+      } else {
+        photoBox.classList.add('hidden');
+      }
+
+      const isOwner = canModifyHijack(h);
+      const fuForm = document.getElementById('hFuForm');
+      const fuLockedNotice = document.getElementById('hFuLockedNotice');
+      if (isOwner) {
+        fuForm.classList.remove('hidden');
+        fuLockedNotice.classList.add('hidden');
+      } else {
+        fuForm.classList.add('hidden');
+        fuLockedNotice.classList.remove('hidden');
+        document.getElementById('hFuLockedText').textContent = `Data Hijack ini milik PIC "${h.namaPic || '-'}", sedangkan profil aktif Anda "${hunterProfile.pic || '-'}". Hanya PIC terkait yang dapat mengubah status.`;
+      }
+
+      document.getElementById('hFuNewStatus').value = h.statusLead;
+      document.getElementById('hFuSchedule').value = h.jadwalDatang || '';
+      document.getElementById('hFuNotes').value = '';
+
+      const hLogs = hijackLogs.filter(l => l.idHijack === h.id);
+      const logsContainer = document.getElementById('hDetLogsList');
+      if (hLogs.length === 0) {
+        logsContainer.innerHTML = `<p class="text-[11px] text-slate-400 italic">Belum ada riwayat follow-up Hijack tercatat.</p>`;
+      } else {
+        logsContainer.innerHTML = hLogs.map(l => `
+          <div class="relative">
+            <span class="w-2.5 h-2.5 rounded-full bg-siba-navy absolute -left-[19px] top-1 border-2 border-white"></span>
+            <div class="text-[10px] font-bold text-slate-400">${escapeHtml(l.waktu)} • ${escapeHtml(l.metode)} (${escapeHtml(l.namaPic)})</div>
+            <div class="text-[11px] font-extrabold text-siba-navy">${escapeHtml(l.statusSebelum)} &rarr; ${escapeHtml(l.statusSesudah)}</div>
+            <div class="text-xs text-slate-700">${escapeHtml(l.catatan)}</div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('hDetWaDirectBtn').onclick = () => openHijackWhatsApp(h.id);
+      document.getElementById('hijackDetailModal').classList.remove('hidden');
+    }
+
+    function closeHijackDetailModal() {
+      document.getElementById('hijackDetailModal').classList.add('hidden');
+    }
+
+    async function submitHijackFollowUpLog(e) {
+      e.preventDefault();
+      const h = hijackList.find(item => item.id === activeHijackId);
+      if (!h) return;
+      if (!canModifyHijack(h)) {
+        showToast(`🔒 Hanya PIC terkait (${h.namaPic}) yang dapat mengubah data ini.`);
+        return;
+      }
+
+      const oldStatus = h.statusLead;
+      const newStatus = document.getElementById('hFuNewStatus').value;
+      const method = document.getElementById('hFuMethod').value;
+      const schedule = document.getElementById('hFuSchedule').value;
+      const notes = document.getElementById('hFuNotes').value.trim();
+      const nowStr = getFormattedNow();
+
+      h.statusLead = newStatus;
+      h.lastFollowUp = nowStr;
+      if (schedule) h.jadwalDatang = schedule;
+      h.keterangan = notes;
+
+      const logEntry = {
+        logId: `HLOG-${Date.now()}`,
+        waktu: nowStr,
+        idHijack: h.id,
+        namaPt: h.namaPt,
+        picSopir: h.picSopir,
+        namaPic: hunterProfile.pic,
+        metode: method,
+        statusSebelum: oldStatus,
+        statusSesudah: newStatus,
+        jadwalDatang: schedule,
+        catatan: notes
+      };
+
+      hijackLogs.unshift(logEntry);
+      persistLocalState();
+      renderHijackList();
+      openHijackDetailModal(h.id);
+
+      const pushResult = await pushPayloadToSheets({
+        action: 'UPDATE_HIJACK_FOLLOWUP',
+        data: logEntry
+      });
+
+      showToast(
+        pushResult.dispatched
+          ? `✅ Status & Log Hijack dikirim ke Web App Sheets`
+          : `💾 Log Hijack tersimpan lokal (antrean sync aktif)`
+      );
+    }
+
+    // =========================================================================
     // BOOTSTRAP APPLICATION ON WINDOW LOAD
     // =========================================================================
+    window.addEventListener('online', () => {
+      updateConnectionUI();
+      if (apiUrl && syncQueue.length > 0) {
+        showToast('🌐 Koneksi kembali aktif • Menjalankan sinkronisasi antrean...');
+        syncWithGoogleSheets();
+      }
+    });
+
+    window.addEventListener('offline', () => {
+      lastSyncFeedback = 'Koneksi internet terputus • Mode offline aktif';
+      updateConnectionUI();
+      showToast('📴 Koneksi terputus • Data otomatis masuk antrean lokal');
+    });
+
     window.onload = function () {
       document.getElementById('appsScriptCodeBlock').textContent = APPS_SCRIPT_TEMPLATE;
       loadLocalState();
       populatePicDropdowns();
       updateConnectionUI();
       renderCandidates();
+      renderHijackList();
       renderKpiAnalytics();
     };
   </script>
