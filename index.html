@@ -73,11 +73,11 @@
         <!-- Logo & Active PIC Selector -->
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow shrink-0 border-2 border-rose-200">
-            <span class="font-extrabold text-siba-maroon text-sm tracking-tighter">SIBA</span>
+            <span class="font-extrabold text-siba-maroon text-sm tracking-tighter">SB</span>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <h1 class="font-extrabold text-xs tracking-wider uppercase text-white">REKRUTMEN PENGEMUDI</h1>
+              <h1 class="font-extrabold text-xs tracking-wider uppercase text-white">PT SIBA SURYA</h1>
             </div>
             <!-- Quick PIC & Pool Switcher Button -->
             <button type="button" onclick="openProfileModal()" class="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-amber-200 hover:text-white truncate max-w-[185px] text-left">
@@ -1099,7 +1099,7 @@
 
     const POOL_ADDRESSES = {
       Semarang: 'Pool Pusat PT Siba Surya (Jl. Terboyo No. 7 Genuk, Semarang)',
-      Surabaya: 'Pool PT Siba Surya Surabaya (Kawasan Margomulyo / Tanjung Perak)',
+      Surabaya: 'Pool PT Siba Surya Surabaya (Garasi Osowilangon)',
       Karawang: 'Pool PT Siba Surya Karawang (Kawasan Industri Karawang Barat)',
       Cilegon: 'Pool PT Siba Surya Cilegon (Jl. Raya Merak - Cilegon)',
       Makassar: 'Pool PT Siba Surya Makassar (Kawasan Pergudangan Parangloe)'
@@ -2634,7 +2634,7 @@ function doPost(e) {
           <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
             <div class="text-3xl mb-2">🚛</div>
             <p class="font-extrabold text-sm text-slate-800">Belum ada kandidat${picHint} pada filter ini</p>
-            <p class="text-xs text-slate-500 mt-1">Ubah filter PIC/status atau tekan <b>+ Tambah Kandidat</b> di bawah.</p>
+            <p class="text-xs text-slate-500 mt-1">Ubah filter PIC/status atau tekan <b>+ Tambah Hunting</b> di bawah.</p>
           </div>
         `;
         return;
@@ -3178,7 +3178,7 @@ function doPost(e) {
           fabBtn.classList.remove('bg-siba-maroon', 'hover:bg-siba-maroonDark');
           fabBtn.classList.add('bg-siba-navy', 'hover:bg-siba-navyDark');
         } else {
-          fabLabel.textContent = 'Tambah Kandidat';
+          fabLabel.textContent = 'Tambah Hunting';
           fabBtn.classList.remove('bg-siba-navy', 'hover:bg-siba-navyDark');
           fabBtn.classList.add('bg-siba-maroon', 'hover:bg-siba-maroonDark');
         }
