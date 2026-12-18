@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SibaHunter Field App - PT Siba Surya (v3)</title>
+  <title>SibaHunter Field App - PT Siba Surya (v3.1 Fixed)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Font: Inter -->
@@ -73,12 +73,11 @@
         <!-- Logo & Active PIC Selector -->
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow shrink-0 border-2 border-rose-200">
-            <span class="font-extrabold text-siba-maroon text-sm tracking-tighter">SB</span>
+            <span class="font-extrabold text-siba-maroon text-sm tracking-tighter">SIBA</span>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <h1 class="font-extrabold text-xs tracking-wider uppercase text-white">PT SIBA SURYA</h1>
-              <span class="text-[9px] font-extrabold bg-siba-navy px-1.5 py-0.5 rounded border border-white/25 text-white">FIELD APP</span>
+              <h1 class="font-extrabold text-xs tracking-wider uppercase text-white">REKRUTMEN PENGEMUDI</h1>
             </div>
             <!-- Quick PIC & Pool Switcher Button -->
             <button type="button" onclick="openProfileModal()" class="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-amber-200 hover:text-white truncate max-w-[185px] text-left">
@@ -402,8 +401,9 @@
             <li>Buka Google Sheets <b>Database Hunting Kandidat Sopir - PT Siba Surya</b> dan pastikan tersedia tab <b>KANDIDAT</b>, <b>LOG_FOLLOWUP</b>, <b>MASTER_PIC_POOL</b>, serta tab <b>HIJACK</b> dan <b>LOG_HIJACK</b>.</li>
             <li>Klik menu <b>Extensions (Ekstensi)</b> &rarr; <b>Apps Script</b>.</li>
             <li>Hapus kode lama, lalu <b>Salin & Tempel</b> kode di bawah ini (otomatis membuat folder <b>SibaHunter_Foto_SIM_KTP</b> di Google Drive & menyimpan link fotonya ke kolom foto di Sheets).</li>
+            <li><b>WAJIB:</b> di editor Apps Script, pilih fungsi <b>authorizeAll</b> pada dropdown di atas, klik <b>Run</b> (sekaligus membuat semua tab Sheets), lalu <b>Review permissions</b> &rarr; pilih akun &rarr; <b>Advanced</b> &rarr; <b>Go to (project) (unsafe)</b> &rarr; <b>Allow</b>. Jika script dibuat standalone (bukan dari menu Extensions di dalam Sheets), isi <b>SPREADSHEET_ID</b> di baris atas kode.</li>
             <li>Klik tombol biru <b>Deploy</b> &rarr; <b>New deployment</b> (atau <i>Manage deployments</i> &rarr; <i>Edit</i> &rarr; <i>New version</i>) &rarr; jenis <b>Web app</b>.</li>
-            <li>Atur <i>Execute as</i>: <b>Me</b>, dan <i>Who has access</i>: <b>Anyone</b>, lalu klik <b>Deploy</b> &amp; setujui izin Google Drive.</li>
+            <li>Atur <i>Execute as</i>: <b>Me</b>, dan <i>Who has access</i>: <b>Anyone</b>, lalu klik <b>Deploy</b>. Setiap kode script diubah, wajib <b>New version</b> agar berlaku.</li>
             <li>Salin <b>Web App URL</b> yang muncul, lalu tempel di kolom atas.</li>
           </ol>
         </div>
@@ -422,7 +422,7 @@
 
     </main>
 
-    <!-- FLOATING ACTION BUTTON (+ Tambah Hunting / + Tambah Hijack) -->
+    <!-- FLOATING ACTION BUTTON (+ Tambah Kandidat / + Tambah Hijack) -->
     <button
       type="button"
       id="mainFabBtn"
@@ -1349,7 +1349,7 @@
         : 'text-[10px] font-bold text-amber-700 mt-1';
     }
 
-    function compressImageFile(file, maxDimension = 800, quality = 0.72) {
+    function compressImageFile(file, maxDimension = 640, quality = 0.62) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = function (ev) {
@@ -1375,7 +1375,10 @@
               return;
             }
             ctx.drawImage(img, 0, 0, width, height);
-            const compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+            let compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+            if (compressedBase64.length > 260000) {
+              compressedBase64 = canvas.toDataURL('image/jpeg', 0.45);
+            }
             resolve(compressedBase64);
           };
           img.onerror = reject;
@@ -1411,11 +1414,63 @@ function getOrCreatePhotoFolder_() {
   return DriveApp.createFolder(DRIVE_FOLDER_NAME);
 }
 
+// Kosongkan jika script dibuat dari Sheets (Extensions > Apps Script).
+// Isi dengan ID Spreadsheet (bagian antara /d/ dan /edit di URL Sheets) jika script STANDALONE.
+const SPREADSHEET_ID = '';
+
+function getSS_() {
+  const ss = SPREADSHEET_ID
+    ? SpreadsheetApp.openById(SPREADSHEET_ID)
+    : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    throw new Error('Spreadsheet tidak ditemukan. Buat script dari menu Extensions > Apps Script di dalam Google Sheets, atau isi SPREADSHEET_ID.');
+  }
+  return ss;
+}
+
+/**
+ * JALANKAN SEKALI MANUAL dari editor (pilih authorizeAll di dropdown lalu klik Run).
+ * Memunculkan dialog izin Sheets + Drive sekaligus. Web App (doPost) TIDAK bisa
+ * memunculkan dialog izin sendiri, jadi langkah ini wajib.
+ */
+function authorizeAll() {
+  const ss = getSS_();
+  Logger.log('Sheet OK: ' + ss.getName());
+
+  getOrCreateSheet_(ss, 'KANDIDAT', [
+    'ID', 'TANGGAL_INPUT', 'PIC_HUNTER', 'CABANG_POOL', 'NAMA', 'NO_WA',
+    'JENIS_SIM', 'MASA_BERLAKU_SIM', 'DOMISILI', 'TITIK_HUNTING', 'GPS_KOORDINAT',
+    'FOTO_SIM', 'STATUS_LEAD', 'LAST_FOLLOWUP', 'JADWAL_DATANG', 'KETERANGAN', 'LINK_WA'
+  ]);
+  getOrCreateSheet_(ss, 'LOG_FOLLOWUP', [
+    'LOG_ID', 'WAKTU', 'ID_KANDIDAT', 'NAMA_KANDIDAT', 'PIC_HUNTER',
+    'METODE', 'STATUS_SEBELUM', 'STATUS_SESUDAH', 'CATATAN'
+  ]);
+  getOrCreateSheet_(ss, 'HIJACK', [
+    'ID', 'TANGGAL_INPUT', 'NAMA_PIC', 'CABANG_POOL', 'NAMA_PT', 'PIC_SOPIR',
+    'NO_WA', 'JENIS_SIM', 'MASA_BERLAKU_SIM', 'DOMISILI', 'TITIK_LOKASI',
+    'GPS_KOORDINAT', 'FOTO_SIM', 'STATUS_LEAD', 'LAST_FOLLOWUP', 'JADWAL_DATANG',
+    'KETERANGAN', 'LINK_WA'
+  ]);
+  getOrCreateSheet_(ss, 'LOG_HIJACK', [
+    'LOG_ID', 'WAKTU', 'ID_HIJACK', 'NAMA_PT', 'PIC_SOPIR', 'NAMA_PIC',
+    'METODE', 'STATUS_SEBELUM', 'STATUS_SESUDAH', 'CATATAN'
+  ]);
+  getOrCreateSheet_(ss, 'MASTER_PIC_POOL', ['PIC', 'POOL_CABANG', 'ALAMAT_POOL', 'AKTIF']);
+  Logger.log('Semua tab siap. Isi tab MASTER_PIC_POOL: kolom PIC, POOL_CABANG, ALAMAT_POOL, AKTIF (isi Ya).');
+
+  const folder = getOrCreatePhotoFolder_();
+  const tmp = folder.createFile('tes_izin.txt', 'ok');
+  tmp.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  tmp.setTrashed(true);
+  Logger.log('Drive OK: ' + folder.getUrl());
+}
+
 function saveBase64PhotoToDrive_(dataUrl, filePrefix) {
   if (!dataUrl || typeof dataUrl !== 'string') return '';
   if (dataUrl.startsWith('http://') || dataUrl.startsWith('https://')) return dataUrl;
 
-  const match = dataUrl.match(/^data:(image\\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+  const match = dataUrl.match(/^data:(image\\/[a-zA-Z0-9+.-]+);base64,([\\s\\S]+)$/);
   if (!match) return '';
 
   const mimeType = match[1] || 'image/jpeg';
@@ -1429,9 +1484,72 @@ function saveBase64PhotoToDrive_(dataUrl, filePrefix) {
   return file.getUrl();
 }
 
+let TZ_ = null;
+function tz_() {
+  if (!TZ_) TZ_ = getSS_().getSpreadsheetTimeZone();
+  return TZ_;
+}
+
+// Sheets otomatis mengubah teks tanggal menjadi objek Date. Fungsi ini mengembalikannya ke teks
+// 'yyyy-MM-dd HH:mm' (atau 'yyyy-MM-dd' jika tanpa jam) agar aplikasi tetap bisa membacanya.
+function fmt_(v) {
+  if (v instanceof Date) {
+    const t = Utilities.formatDate(v, tz_(), 'HH:mm');
+    return Utilities.formatDate(v, tz_(), t === '00:00' ? 'yyyy-MM-dd' : 'yyyy-MM-dd HH:mm');
+  }
+  return String(v === null || v === undefined ? '' : v);
+}
+
+function ok_(extra) {
+  const out = { status: 'success' };
+  if (extra) { Object.keys(extra).forEach(function (k) { out[k] = extra[k]; }); }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Cek apakah ID (kolom A) sudah ada. Dipakai agar data yang terkirim dua kali tidak tercatat ganda.
+function idExists_(sheet, id) {
+  if (id === undefined || id === null || id === '') return false;
+  const last = sheet.getLastRow();
+  if (last < 2) return false;
+  const vals = sheet.getRange(2, 1, last - 1, 1).getValues();
+  const target = String(id);
+  for (let i = 0; i < vals.length; i++) {
+    if (String(vals[i][0]) === target) return true;
+  }
+  return false;
+}
+
+function appendOnce_(sheet, row) {
+  if (idExists_(sheet, row[0])) return false;
+  sheet.appendRow(row);
+  return true;
+}
+
+// Cegah dua input bersamaan saling menimpa baris.
+function acquireLock_() {
+  try {
+    const l = LockService.getScriptLock();
+    l.waitLock(20000);
+    return l;
+  } catch (e) {
+    return null;
+  }
+}
+
+function getOrCreateSheet_(ss, name, headers) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    if (headers && headers.length > 0) {
+      sh.appendRow(headers);
+    }
+  }
+  return sh;
+}
+
 function doGet(e) {
   try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const ss = getSS_();
     const sheetKandidat = ss.getSheetByName('KANDIDAT');
     const sheetLog = ss.getSheetByName('LOG_FOLLOWUP');
     const sheetMaster = ss.getSheetByName('MASTER_PIC_POOL');
@@ -1447,7 +1565,7 @@ function doGet(e) {
         const fotoVal = String(r[11] || '');
         candidates.push({
           id: String(r[0] || ''),
-          tanggalInput: String(r[1] || ''),
+          tanggalInput: fmt_(r[1]),
           picHunter: String(r[2] || ''),
           cabangPool: String(r[3] || ''),
           nama: String(r[4] || ''),
@@ -1460,8 +1578,8 @@ function doGet(e) {
           fotoSim: fotoVal.startsWith('http') ? fotoVal : '',
           fotoDriveUrl: fotoVal.startsWith('http') ? fotoVal : '',
           statusLead: String(r[12] || 'Cold'),
-          lastFollowUp: String(r[13] || ''),
-          jadwalDatang: String(r[14] || ''),
+          lastFollowUp: fmt_(r[13]),
+          jadwalDatang: fmt_(r[14]),
           keterangan: String(r[15] || '')
         });
       }
@@ -1475,7 +1593,7 @@ function doGet(e) {
         if (!l[0]) continue;
         logs.push({
           logId: String(l[0] || ''),
-          waktu: String(l[1] || ''),
+          waktu: fmt_(l[1]),
           idKandidat: String(l[2] || ''),
           namaKandidat: String(l[3] || ''),
           picHunter: String(l[4] || ''),
@@ -1518,11 +1636,11 @@ function doGet(e) {
       const rowsHijack = sheetHijack.getDataRange().getValues();
       for (let h = 1; h < rowsHijack.length; h++) {
         const rh = rowsHijack[h];
-        if (!rh[0] && !rh[4]) continue;
+        if (!rh[0] && !rh[4] && !rh[5]) continue;
         const hFotoVal = String(rh[12] || '');
         hijackRows.push({
           id: String(rh[0] || ''),
-          tanggalInput: String(rh[1] || ''),
+          tanggalInput: fmt_(rh[1]),
           namaPic: String(rh[2] || ''),
           cabangPool: String(rh[3] || ''),
           namaPt: String(rh[4] || ''),
@@ -1536,8 +1654,8 @@ function doGet(e) {
           fotoSim: hFotoVal.startsWith('http') ? hFotoVal : '',
           fotoDriveUrl: hFotoVal.startsWith('http') ? hFotoVal : '',
           statusLead: String(rh[13] || 'Cold'),
-          lastFollowUp: String(rh[14] || ''),
-          jadwalDatang: String(rh[15] || ''),
+          lastFollowUp: fmt_(rh[14]),
+          jadwalDatang: fmt_(rh[15]),
           keterangan: String(rh[16] || '')
         });
       }
@@ -1551,7 +1669,7 @@ function doGet(e) {
         if (!l[0]) continue;
         hijackLogRows.push({
           logId: String(l[0] || ''),
-          waktu: String(l[1] || ''),
+          waktu: fmt_(l[1]),
           idHijack: String(l[2] || ''),
           namaPt: String(l[3] || ''),
           picSopir: String(l[4] || ''),
@@ -1584,17 +1702,40 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  let lock = null;
   try {
-    const payload = JSON.parse(e.postData.contents);
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheetKandidat = ss.getSheetByName('KANDIDAT');
-    const sheetLog = ss.getSheetByName('LOG_FOLLOWUP');
+    lock = acquireLock_();
+    const rawBody = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
+    const payload = JSON.parse(rawBody);
+    const VALID_ACTIONS = ['ADD_CANDIDATE', 'UPDATE_FOLLOWUP', 'ADD_HIJACK', 'UPDATE_HIJACK_FOLLOWUP'];
+    if (VALID_ACTIONS.indexOf(payload.action) < 0) {
+      throw new Error('Aksi tidak dikenal: ' + payload.action);
+    }
+    const ss = getSS_();
+    const sheetKandidat = getOrCreateSheet_(ss, 'KANDIDAT', [
+      'ID', 'TANGGAL_INPUT', 'PIC_HUNTER', 'CABANG_POOL', 'NAMA', 'NO_WA',
+      'JENIS_SIM', 'MASA_BERLAKU_SIM', 'DOMISILI', 'TITIK_HUNTING', 'GPS_KOORDINAT',
+      'FOTO_SIM', 'STATUS_LEAD', 'LAST_FOLLOWUP', 'JADWAL_DATANG', 'KETERANGAN', 'LINK_WA'
+    ]);
+    const sheetLog = getOrCreateSheet_(ss, 'LOG_FOLLOWUP', [
+      'LOG_ID', 'WAKTU', 'ID_KANDIDAT', 'NAMA_KANDIDAT', 'PIC_HUNTER',
+      'METODE', 'STATUS_SEBELUM', 'STATUS_SESUDAH', 'CATATAN'
+    ]);
 
     if (payload.action === 'ADD_CANDIDATE') {
-      const c = payload.data;
+      const c = payload.data || {};
+      if (!c.id) throw new Error('ID kandidat kosong');
+      if (idExists_(sheetKandidat, c.id)) {
+        return ok_({ action: payload.action, duplicate: true });
+      }
       const waClean = String(c.noWa || '').replace(/[^0-9]/g, '').replace(/^0/, '62');
       const waFormula = '=HYPERLINK("https://wa.me/' + waClean + '","Chat WA")';
-      const driveUrl = saveBase64PhotoToDrive_(c.fotoSim || c.fotoDriveUrl, 'KND_' + (c.id || Date.now()));
+      let driveUrl = '';
+      try {
+        driveUrl = saveBase64PhotoToDrive_(c.fotoSim || c.fotoDriveUrl, 'KND_' + (c.id || Date.now()));
+      } catch (photoErr) {
+        driveUrl = '[Gagal upload Drive: ' + photoErr.toString() + ']';
+      }
 
       sheetKandidat.appendRow([
         c.id,
@@ -1616,21 +1757,19 @@ function doPost(e) {
         waFormula
       ]);
 
-      if (sheetLog) {
-        sheetLog.appendRow([
-          'LOG-' + Date.now(),
-          c.tanggalInput,
-          c.id,
-          c.nama,
-          c.picHunter,
-          'Ketemu Langsung',
-          '-',
-          c.statusLead,
-          'Input baru lapangan di ' + c.titikHunting + (driveUrl ? ' | Foto: ' + driveUrl : '')
-        ]);
-      }
+      sheetLog.appendRow([
+        'LOG-' + Date.now(),
+        c.tanggalInput,
+        c.id,
+        c.nama,
+        c.picHunter,
+        'Ketemu Langsung',
+        '-',
+        c.statusLead,
+        'Input baru lapangan di ' + c.titikHunting + (driveUrl && driveUrl.startsWith('http') ? ' | Foto: ' + driveUrl : '')
+      ]);
     } else if (payload.action === 'UPDATE_FOLLOWUP') {
-      const u = payload.data;
+      const u = payload.data || {};
       const rows = sheetKandidat.getDataRange().getValues();
       for (let i = 1; i < rows.length; i++) {
         if (String(rows[i][0]) === String(u.idKandidat)) {
@@ -1650,42 +1789,41 @@ function doPost(e) {
         }
       }
 
-      if (sheetLog) {
-        sheetLog.appendRow([
-          u.logId,
-          u.waktu,
-          u.idKandidat,
-          u.namaKandidat,
-          u.picHunter,
-          u.metode,
-          u.statusSebelum,
-          u.statusSesudah,
-          u.catatan
-        ]);
-      }
+      appendOnce_(sheetLog, [
+        u.logId,
+        u.waktu,
+        u.idKandidat,
+        u.namaKandidat,
+        u.picHunter,
+        u.metode,
+        u.statusSebelum,
+        u.statusSesudah,
+        u.catatan
+      ]);
     } else if (payload.action === 'ADD_HIJACK') {
-      const h = payload.data;
-      let sheetHijack = ss.getSheetByName('HIJACK');
-      if (!sheetHijack) {
-        sheetHijack = ss.insertSheet('HIJACK');
-        sheetHijack.appendRow([
-          'ID', 'TANGGAL_INPUT', 'NAMA_PIC', 'CABANG_POOL', 'NAMA_PT', 'PIC_SOPIR',
-          'NO_WA', 'JENIS_SIM', 'MASA_BERLAKU_SIM', 'DOMISILI', 'TITIK_LOKASI',
-          'GPS_KOORDINAT', 'FOTO_SIM', 'STATUS_LEAD', 'LAST_FOLLOWUP', 'JADWAL_DATANG',
-          'KETERANGAN', 'LINK_WA'
-        ]);
-      }
-      let sheetHijackLog = ss.getSheetByName('LOG_HIJACK');
-      if (!sheetHijackLog) {
-        sheetHijackLog = ss.insertSheet('LOG_HIJACK');
-        sheetHijackLog.appendRow([
-          'LOG_ID', 'WAKTU', 'ID_HIJACK', 'NAMA_PT', 'PIC_SOPIR', 'NAMA_PIC',
-          'METODE', 'STATUS_SEBELUM', 'STATUS_SESUDAH', 'CATATAN'
-        ]);
+      const h = payload.data || {};
+      const sheetHijack = getOrCreateSheet_(ss, 'HIJACK', [
+        'ID', 'TANGGAL_INPUT', 'NAMA_PIC', 'CABANG_POOL', 'NAMA_PT', 'PIC_SOPIR',
+        'NO_WA', 'JENIS_SIM', 'MASA_BERLAKU_SIM', 'DOMISILI', 'TITIK_LOKASI',
+        'GPS_KOORDINAT', 'FOTO_SIM', 'STATUS_LEAD', 'LAST_FOLLOWUP', 'JADWAL_DATANG',
+        'KETERANGAN', 'LINK_WA'
+      ]);
+      const sheetHijackLog = getOrCreateSheet_(ss, 'LOG_HIJACK', [
+        'LOG_ID', 'WAKTU', 'ID_HIJACK', 'NAMA_PT', 'PIC_SOPIR', 'NAMA_PIC',
+        'METODE', 'STATUS_SEBELUM', 'STATUS_SESUDAH', 'CATATAN'
+      ]);
+      if (!h.id) throw new Error('ID hijack kosong');
+      if (idExists_(sheetHijack, h.id)) {
+        return ok_({ action: payload.action, duplicate: true });
       }
       const waClean = String(h.noWa || '').replace(/[^0-9]/g, '').replace(/^0/, '62');
       const waFormula = '=HYPERLINK("https://wa.me/' + waClean + '","Chat WA")';
-      const driveUrl = saveBase64PhotoToDrive_(h.fotoSim || h.fotoDriveUrl, 'HJK_' + (h.id || Date.now()));
+      let driveUrl = '';
+      try {
+        driveUrl = saveBase64PhotoToDrive_(h.fotoSim || h.fotoDriveUrl, 'HJK_' + (h.id || Date.now()));
+      } catch (photoErr) {
+        driveUrl = '[Gagal upload Drive: ' + photoErr.toString() + ']';
+      }
 
       sheetHijack.appendRow([
         h.id, h.tanggalInput, h.namaPic, h.cabangPool, h.namaPt, h.picSopir,
@@ -1696,49 +1834,54 @@ function doPost(e) {
       sheetHijackLog.appendRow([
         'HLOG-' + Date.now(), h.tanggalInput, h.id, h.namaPt, h.picSopir,
         h.namaPic, 'Ketemu Langsung', '-', h.statusLead,
-        'Input baru Hijack PT ' + h.namaPt + ' di ' + h.titikLokasi + (driveUrl ? ' | Foto: ' + driveUrl : '')
+        'Input baru Hijack PT ' + h.namaPt + ' di ' + h.titikLokasi + (driveUrl && driveUrl.startsWith('http') ? ' | Foto: ' + driveUrl : '')
       ]);
     } else if (payload.action === 'UPDATE_HIJACK_FOLLOWUP') {
-      const u = payload.data;
-      const sheetHijack = ss.getSheetByName('HIJACK');
-      const sheetHijackLog = ss.getSheetByName('LOG_HIJACK');
-      if (sheetHijack) {
-        const rows = sheetHijack.getDataRange().getValues();
-        for (let i = 1; i < rows.length; i++) {
-          if (String(rows[i][0]) === String(u.idHijack)) {
-            const ownerPic = String(rows[i][2] || '').trim().toLowerCase();
-            const actorPic = String(u.namaPic || '').trim().toLowerCase();
-            if (ownerPic && actorPic && ownerPic !== actorPic) {
-              return ContentService
-                .createTextOutput(JSON.stringify({ status: 'error', message: 'Hanya PIC terkait (' + rows[i][2] + ') yang boleh mengubah hasil Hijack.' }))
-                .setMimeType(ContentService.MimeType.JSON);
-            }
-            sheetHijack.getRange(i + 1, 14).setValue(u.statusSesudah);
-            sheetHijack.getRange(i + 1, 15).setValue(u.waktu);
-            if (u.jadwalDatang) {
-              sheetHijack.getRange(i + 1, 16).setValue(u.jadwalDatang);
-            }
-            break;
+      const u = payload.data || {};
+      const sheetHijack = getOrCreateSheet_(ss, 'HIJACK', [
+        'ID', 'TANGGAL_INPUT', 'NAMA_PIC', 'CABANG_POOL', 'NAMA_PT', 'PIC_SOPIR',
+        'NO_WA', 'JENIS_SIM', 'MASA_BERLAKU_SIM', 'DOMISILI', 'TITIK_LOKASI',
+        'GPS_KOORDINAT', 'FOTO_SIM', 'STATUS_LEAD', 'LAST_FOLLOWUP', 'JADWAL_DATANG',
+        'KETERANGAN', 'LINK_WA'
+      ]);
+      const sheetHijackLog = getOrCreateSheet_(ss, 'LOG_HIJACK', [
+        'LOG_ID', 'WAKTU', 'ID_HIJACK', 'NAMA_PT', 'PIC_SOPIR', 'NAMA_PIC',
+        'METODE', 'STATUS_SEBELUM', 'STATUS_SESUDAH', 'CATATAN'
+      ]);
+      const rows = sheetHijack.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === String(u.idHijack)) {
+          const ownerPic = String(rows[i][2] || '').trim().toLowerCase();
+          const actorPic = String(u.namaPic || '').trim().toLowerCase();
+          if (ownerPic && actorPic && ownerPic !== actorPic) {
+            return ContentService
+              .createTextOutput(JSON.stringify({ status: 'error', message: 'Hanya PIC terkait (' + rows[i][2] + ') yang boleh mengubah hasil Hijack.' }))
+              .setMimeType(ContentService.MimeType.JSON);
           }
+          sheetHijack.getRange(i + 1, 14).setValue(u.statusSesudah);
+          sheetHijack.getRange(i + 1, 15).setValue(u.waktu);
+          if (u.jadwalDatang) {
+            sheetHijack.getRange(i + 1, 16).setValue(u.jadwalDatang);
+          }
+          break;
         }
       }
-      if (sheetHijackLog) {
-        sheetHijackLog.appendRow([
-          u.logId, u.waktu, u.idHijack, u.namaPt, u.picSopir,
-          u.namaPic, u.metode, u.statusSebelum, u.statusSesudah, u.catatan
-        ]);
-      }
+      appendOnce_(sheetHijackLog, [
+        u.logId, u.waktu, u.idHijack, u.namaPt, u.picSopir,
+        u.namaPic, u.metode, u.statusSebelum, u.statusSesudah, u.catatan
+      ]);
     }
 
-    return ContentService
-      .createTextOutput(JSON.stringify({ status: 'success' }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return ok_({ action: payload.action });
   } catch (err) {
     return ContentService
       .createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    if (lock) { try { lock.releaseLock(); } catch (x) {} }
   }
-}`;
+}
+`;
 
     // =========================================================================
     // INITIALIZATION & PERSISTENCE
@@ -1933,7 +2076,7 @@ function doPost(e) {
       } else {
         btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-extrabold bg-amber-500/25 border border-amber-300/50 text-amber-100 active:scale-95 transition';
         dot.className = 'w-2 h-2 rounded-full bg-amber-300';
-        txt.textContent = 'Offline / Demo';
+        txt.textContent = 'Status Offline';
       }
 
       const banner = document.getElementById('pendingQueueBanner');
@@ -2083,38 +2226,103 @@ function doPost(e) {
       showToast('🔄 Cache lokal Pipeline & Hijack direset ke data contoh');
     }
 
+    function buildLightweightPayload(payload) {
+      if (!payload || !payload.data) return payload;
+      const clonedData = { ...payload.data };
+      const photoStr = String(clonedData.fotoSim || '');
+      // Jika payload terlalu besar (> 320 KB), kirim tanpa base64 foto agar data teks tetap masuk ke Sheets
+      if (photoStr.length > 320000) {
+        clonedData.fotoSim = '';
+        clonedData._photoSkippedDueToSize = true;
+      }
+      return { ...payload, data: clonedData };
+    }
+
+    function makeShortId() {
+      return Date.now().toString(36).slice(-5).toUpperCase() + Math.floor(Math.random() * 1296).toString(36).toUpperCase().padStart(2, '0');
+    }
+
+    function isAddAction(p) {
+      return Boolean(p && (p.action === 'ADD_CANDIDATE' || p.action === 'ADD_HIJACK'));
+    }
+
+    // Kirim ke Apps Script DAN baca balasannya, supaya tahu data benar-benar masuk ke Sheets.
+    // Mode no-cors tidak bisa membaca balasan, sehingga error server (mis. izin Drive) tidak terlihat.
+    async function postToWebApp(url, payload) {
+      const body = JSON.stringify(payload);
+      const headers = { 'Content-Type': 'text/plain;charset=utf-8' };
+      try {
+        const res = await fetch(url, { method: 'POST', headers, body, redirect: 'follow' });
+        const raw = await res.text();
+        let json = null;
+        try { json = JSON.parse(raw); } catch (parseErr) { json = null; }
+        if (json && json.status === 'success') return { ok: true, verified: true };
+        if (json && json.status === 'error') return { ok: false, rejected: true, error: json.message || 'Apps Script menolak data' };
+        if (/accounts\.google\.com|ServiceLogin|Sign in/i.test(raw)) {
+          return { ok: false, error: 'Web App butuh login (Who has access harus Anyone, lalu Deploy New version)' };
+        }
+        return { ok: false, error: 'Balasan Apps Script tidak valid (cek Deploy New version & URL /exec)' };
+      } catch (readErr) {
+        // Browser tidak mengizinkan membaca balasan. Kirim tanpa membaca balasan;
+        // server menolak data dengan ID sama, jadi aman jika terkirim dua kali.
+        try {
+          await fetch(url, { method: 'POST', mode: 'no-cors', headers, body });
+          return { ok: true, verified: false };
+        } catch (netErr) {
+          return { ok: false, error: 'Tidak bisa terhubung ke Web App (cek internet/URL)' };
+        }
+      }
+    }
+
     async function pushPayloadToSheets(payload) {
       const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+      const payloadToSend = buildLightweightPayload(payload);
+      const photoOmitted = Boolean(payloadToSend && payloadToSend.data && payloadToSend.data._photoSkippedDueToSize);
+      if (payloadToSend && payloadToSend.data) {
+        delete payloadToSend.data._photoSkippedDueToSize;
+      }
+
       if (!apiUrl || !apiUrl.startsWith('http')) {
-        syncQueue.push(payload);
+        syncQueue.push(payloadToSend);
         lastSyncFeedback = 'URL Apps Script belum diatur • Masuk antrean lokal';
         persistLocalState();
-        return { queued: true, dispatched: false, reason: 'no_url' };
+        return { queued: true, dispatched: false, reason: 'no_url', photoOmitted };
       }
 
       if (!isOnline) {
-        syncQueue.push(payload);
+        syncQueue.push(payloadToSend);
         lastSyncFeedback = 'Perangkat sedang offline • Masuk antrean lokal';
         persistLocalState();
-        return { queued: true, dispatched: false, reason: 'offline' };
+        return { queued: true, dispatched: false, reason: 'offline', photoOmitted };
       }
 
-      try {
-        await fetch(apiUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        lastSyncFeedback = 'Terkirim ke Web App (Sheets + Drive) • Tekan Sync untuk memuat link foto Drive';
+      const outcome = await postToWebApp(apiUrl, payloadToSend);
+
+      if (outcome.ok && outcome.verified) {
+        lastSyncFeedback = photoOmitted
+          ? 'Data masuk ke Sheets (foto terlalu besar untuk POST, tetap tersimpan di HP)'
+          : 'Data terkonfirmasi masuk ke Sheets • Tekan Sync untuk memuat link foto Drive';
         persistLocalState();
-        return { queued: false, dispatched: true, reason: 'dispatched' };
-      } catch (err) {
-        syncQueue.push(payload);
-        lastSyncFeedback = 'Gagal kirim POST • Masuk antrean untuk dicoba ulang';
-        persistLocalState();
-        return { queued: true, dispatched: false, reason: 'network_error' };
+        return { queued: false, dispatched: true, verified: true, reason: 'dispatched', photoOmitted };
       }
+
+      if (outcome.ok) {
+        // Terkirim tapi balasan tidak bisa dibaca: data BARU tetap di antrean sampai muncul di Sheets
+        if (isAddAction(payloadToSend)) syncQueue.push(payloadToSend);
+        lastSyncFeedback = 'Terkirim, belum terverifikasi • Tekan Sync untuk memastikan data masuk ke Sheets';
+        persistLocalState();
+        return { queued: isAddAction(payloadToSend), dispatched: true, verified: false, reason: 'unverified', photoOmitted };
+      }
+
+      syncQueue.push(payloadToSend);
+      lastSyncFeedback = `Gagal masuk Sheets: ${outcome.error} • Data tersimpan di antrean`;
+      persistLocalState();
+      setTimeout(() => showToast(`⚠️ ${outcome.error}`), 2600);
+      return { queued: true, dispatched: false, reason: 'server_error', error: outcome.error, photoOmitted };
+    }
+
+    function isValidAppsScriptWebAppUrl(url) {
+      return /^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec/i.test(String(url || '').trim());
     }
 
     async function syncWithGoogleSheets() {
@@ -2125,10 +2333,10 @@ function doPost(e) {
         return;
       }
 
-      if (!trimmedUrl.endsWith('/exec')) {
-        lastSyncFeedback = 'URL tidak berakhiran /exec • Cek Web App URL deployment';
+      if (!isValidAppsScriptWebAppUrl(trimmedUrl)) {
+        lastSyncFeedback = 'Gunakan URL Web App resmi (/macros/s/.../exec), bukan link /edit atau /dev';
         updateConnectionUI();
-        showToast('⚠️ URL harus berakhiran /exec (bukan /dev atau link editor)');
+        showToast('⚠️ Format URL Web App tidak sesuai (/macros/s/.../exec)');
         return;
       }
 
@@ -2147,21 +2355,25 @@ function doPost(e) {
         if (syncQueue.length > 0) {
           const queueCopy = [...syncQueue];
           const remainingQueue = [];
+          let lastQueueError = '';
           for (const item of queueCopy) {
-            try {
-              await fetch(trimmedUrl, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify(item)
-              });
-            } catch (postErr) {
-              remainingQueue.push(item);
+            const outcome = await postToWebApp(trimmedUrl, buildLightweightPayload(item));
+            if (outcome.ok && outcome.verified) continue;
+            if (outcome.ok) {
+              // belum terverifikasi: data baru ditahan sampai terlihat di Sheets
+              if (isAddAction(item)) remainingQueue.push(item);
+              continue;
             }
+            lastQueueError = outcome.error || lastQueueError;
+            // perubahan status yang ditolak server (mis. bukan PIC pemilik) tidak perlu diulang
+            if (outcome.rejected && !isAddAction(item)) continue;
+            remainingQueue.push(item);
           }
           syncQueue = remainingQueue;
           if (syncQueue.length > 0) {
-            lastSyncFeedback = `${syncQueue.length} item gagal dikirim ulang • Cek koneksi/URL`;
+            lastSyncFeedback = lastQueueError
+              ? `${syncQueue.length} item belum masuk Sheets: ${lastQueueError}`
+              : `${syncQueue.length} item menunggu verifikasi di Sheets`;
           }
         }
 
@@ -2195,14 +2407,35 @@ function doPost(e) {
           if (result.poolAddresses && typeof result.poolAddresses === 'object') {
             dynamicPoolAddresses = { ...POOL_ADDRESSES, ...result.poolAddresses };
           }
-          if (Array.isArray(result.candidates) && result.candidates.length > 0) {
+
+          const remoteCandidateIdSet = new Set((result.candidates || []).map(r => r && r.id));
+          const remoteHijackIdSetForQueue = new Set((result.hijack || []).map(r => r && r.id));
+          syncQueue = syncQueue.filter(q => {
+            if (!q || !q.data) return false;
+            if (q.action === 'ADD_CANDIDATE') return !remoteCandidateIdSet.has(q.data.id);
+            if (q.action === 'ADD_HIJACK') return !remoteHijackIdSetForQueue.has(q.data.id);
+            return true;
+          });
+
+          const pendingCandidateIds = new Set(
+            syncQueue
+              .filter(q => q && q.action === 'ADD_CANDIDATE' && q.data && q.data.id)
+              .map(q => q.data.id)
+          );
+
+          if (Array.isArray(result.candidates)) {
             const localPhotoById = {};
+            const unsyncedLocalCandidates = [];
             candidates.forEach(localItem => {
               if (localItem.id && localItem.fotoSim) {
                 localPhotoById[localItem.id] = localItem.fotoSim;
               }
+              if (pendingCandidateIds.has(localItem.id)) {
+                unsyncedLocalCandidates.push(localItem);
+              }
             });
-            candidates = result.candidates.reverse().map(remoteItem => {
+
+            const remoteCandidates = result.candidates.slice().reverse().map(remoteItem => {
               const driveLink = extractPhotoUrlOrFlag(remoteItem.fotoDriveUrl || remoteItem.fotoSim);
               const localFallback = localPhotoById[remoteItem.id] || '';
               return {
@@ -2211,18 +2444,37 @@ function doPost(e) {
                 fotoSim: localFallback || driveLink
               };
             });
+
+            const remoteIdSet = new Set(remoteCandidates.map(r => r.id));
+            candidates = [
+              ...unsyncedLocalCandidates.filter(u => !remoteIdSet.has(u.id)),
+              ...remoteCandidates
+            ];
           }
-          if (Array.isArray(result.logs) && result.logs.length > 0) {
-            followUpLogs = result.logs.reverse();
+
+          if (Array.isArray(result.logs)) {
+            followUpLogs = result.logs.slice().reverse();
           }
-          if (Array.isArray(result.hijack) && result.hijack.length > 0) {
+
+          const pendingHijackIds = new Set(
+            syncQueue
+              .filter(q => q && q.action === 'ADD_HIJACK' && q.data && q.data.id)
+              .map(q => q.data.id)
+          );
+
+          if (Array.isArray(result.hijack)) {
             const localHijackPhotoById = {};
+            const unsyncedLocalHijack = [];
             hijackList.forEach(localItem => {
               if (localItem.id && localItem.fotoSim) {
                 localHijackPhotoById[localItem.id] = localItem.fotoSim;
               }
+              if (pendingHijackIds.has(localItem.id)) {
+                unsyncedLocalHijack.push(localItem);
+              }
             });
-            hijackList = result.hijack.reverse().map(remoteItem => {
+
+            const remoteHijack = result.hijack.slice().reverse().map(remoteItem => {
               const driveLink = extractPhotoUrlOrFlag(remoteItem.fotoDriveUrl || remoteItem.fotoSim);
               const localFallback = localHijackPhotoById[remoteItem.id] || '';
               return {
@@ -2231,10 +2483,18 @@ function doPost(e) {
                 fotoSim: localFallback || driveLink
               };
             });
+
+            const remoteHijackIdSet = new Set(remoteHijack.map(r => r.id));
+            hijackList = [
+              ...unsyncedLocalHijack.filter(u => !remoteHijackIdSet.has(u.id)),
+              ...remoteHijack
+            ];
           }
-          if (Array.isArray(result.hijackLogs) && result.hijackLogs.length > 0) {
-            hijackLogs = result.hijackLogs.reverse();
+
+          if (Array.isArray(result.hijackLogs)) {
+            hijackLogs = result.hijackLogs.slice().reverse();
           }
+
           lastSyncFeedback = syncQueue.length === 0
             ? 'Semua antrean tersinkron & data terbaru dimuat dari Sheets'
             : `${syncQueue.length} item masih tertahan di antrean`;
@@ -2242,7 +2502,7 @@ function doPost(e) {
           renderCandidates();
           renderHijackList();
           renderKpiAnalytics();
-          showToast(`✅ Berhasil sync (${candidates.length} kandidat • MASTER_PIC_POOL aktif)`);
+          showToast(`✅ Berhasil sync (${candidates.length} kandidat • ${hijackList.length} hijack)`);
         } else {
           const errMsg = result && result.message ? result.message : 'Respons Apps Script tidak valid';
           lastSyncFeedback = `Error Apps Script: ${errMsg}`;
@@ -2374,7 +2634,7 @@ function doPost(e) {
           <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
             <div class="text-3xl mb-2">🚛</div>
             <p class="font-extrabold text-sm text-slate-800">Belum ada kandidat${picHint} pada filter ini</p>
-            <p class="text-xs text-slate-500 mt-1">Ubah filter PIC/status atau tekan <b>+ Tambah Hunting</b> di bawah.</p>
+            <p class="text-xs text-slate-500 mt-1">Ubah filter PIC/status atau tekan <b>+ Tambah Kandidat</b> di bawah.</p>
           </div>
         `;
         return;
@@ -2548,7 +2808,7 @@ function doPost(e) {
       if (!file) return;
       try {
         document.getElementById('simPhotoStatus').textContent = '⏳ Mengompres foto...';
-        uploadedSimBase64 = await compressImageFile(file, 800, 0.72);
+        uploadedSimBase64 = await compressImageFile(file, 640, 0.62);
         const thumb = document.getElementById('simPhotoThumb');
         thumb.src = uploadedSimBase64;
         thumb.classList.remove('hidden');
@@ -2572,7 +2832,7 @@ function doPost(e) {
       }
 
       const nowStr = getFormattedNow();
-      const newId = `KND-2026-${String(Math.floor(100 + Math.random() * 900))}`;
+      const newId = `KND-2026-${makeShortId()}`;
 
       const candidateObj = {
         id: newId,
@@ -2622,7 +2882,9 @@ function doPost(e) {
 
       showToast(
         pushResult.dispatched
-          ? `✅ ${candidateObj.nama} & foto dikirim ke Drive + Sheets!`
+          ? (pushResult.photoOmitted
+              ? `✅ ${candidateObj.nama} terkirim (foto disimpan lokal karena ukuran besar)`
+              : `✅ ${candidateObj.nama} & foto dikirim ke Drive + Sheets!`)
           : `💾 ${candidateObj.nama} tersimpan lokal (antrean sync aktif)`
       );
     }
@@ -2916,7 +3178,7 @@ function doPost(e) {
           fabBtn.classList.remove('bg-siba-maroon', 'hover:bg-siba-maroonDark');
           fabBtn.classList.add('bg-siba-navy', 'hover:bg-siba-navyDark');
         } else {
-          fabLabel.textContent = 'Tambah Hunting';
+          fabLabel.textContent = 'Tambah Kandidat';
           fabBtn.classList.remove('bg-siba-navy', 'hover:bg-siba-navyDark');
           fabBtn.classList.add('bg-siba-maroon', 'hover:bg-siba-maroonDark');
         }
@@ -3168,7 +3430,7 @@ function doPost(e) {
       if (!file) return;
       try {
         document.getElementById('hSimPhotoStatus').textContent = '⏳ Mengompres foto...';
-        uploadedHijackPhotoBase64 = await compressImageFile(file, 800, 0.72);
+        uploadedHijackPhotoBase64 = await compressImageFile(file, 640, 0.62);
         const thumb = document.getElementById('hSimPhotoThumb');
         thumb.src = uploadedHijackPhotoBase64;
         thumb.classList.remove('hidden');
@@ -3192,7 +3454,7 @@ function doPost(e) {
       }
 
       const nowStr = getFormattedNow();
-      const newId = `HJK-2026-${String(Math.floor(100 + Math.random() * 900))}`;
+      const newId = `HJK-2026-${makeShortId()}`;
 
       const itemObj = {
         id: newId,
@@ -3243,7 +3505,9 @@ function doPost(e) {
 
       showToast(
         pushResult.dispatched
-          ? `✅ Hijack ${itemObj.namaPt} & foto dikirim ke Drive + Sheets!`
+          ? (pushResult.photoOmitted
+              ? `✅ Hijack ${itemObj.namaPt} terkirim (foto disimpan lokal karena ukuran besar)`
+              : `✅ Hijack ${itemObj.namaPt} & foto dikirim ke Drive + Sheets!`)
           : `💾 Data Hijack tersimpan lokal (antrean sync aktif)`
       );
     }
